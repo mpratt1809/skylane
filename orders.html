@@ -178,6 +178,7 @@ body.market-ui { padding-bottom: 96px; }
 .qbar button, .qbar a { flex: 1; max-width: 260px; min-height: 56px; border-radius: 999px; border: 2px solid var(--sl-cream); background: transparent; color: var(--sl-cream); font-family: 'Archivo Black', sans-serif !important; text-transform: uppercase; font-size: 14px; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
 .qbar .q-primary { background: var(--sl-cream); color: var(--sl-purple); }
 .qbar button:active, .qbar a:active { transform: scale(.97); }
+#qr-modal { z-index: 600; }
 .qr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .qr-card { background: #fff; border: 2px solid var(--sl-navy); border-radius: 20px; padding: 14px; text-align: center; }
 .qr-card img { width: 100%; max-width: 230px; height: auto; display: block; margin: 0 auto 8px; }
@@ -259,7 +260,8 @@ body.market-ui { padding-bottom: 96px; }
 
         <div class="section-divider">customer</div>
         <div class="field"><label>Name</label><input type="text" id="o-name" placeholder="Customer name"/></div>
-        <div class="field"><label>Phone / email</label><input type="text" id="o-contact" placeholder="How to reach them"/></div>
+        <div class="field"><label>Phone number</label><input type="tel" id="o-phone" placeholder="(512) 555-0100" autocomplete="off"/></div>
+        <div class="field"><label>Email</label><input type="email" id="o-email" placeholder="name@example.com" autocomplete="off"/></div>
 
         <div class="section-divider">what they want</div>
         <div class="field full"><label>Description</label><textarea id="o-desc" placeholder="e.g. 8×10 print of the eye logo in navy on cream, framed"></textarea></div>
@@ -422,7 +424,7 @@ function renderOrders() {
   if (filter === 'open') list = list.filter(o => o.status !== 'done');
   else if (filter === 'late') list = list.filter(isLate);
   else if (filter !== 'all') list = list.filter(o => o.status === filter);
-  if (q) list = list.filter(o => [o.num, o.name, o.contact, o.desc, o.type].some(v => String(v || '').toLowerCase().includes(q)));
+  if (q) list = list.filter(o => [o.num, o.name, o.phone, o.email, o.contact, o.desc, o.type].some(v => String(v || '').toLowerCase().includes(q)));
   list.sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.due || '9999').localeCompare(String(b.due || '9999')) || a.created_at - b.created_at);
   const tb = $('ord-tbody');
   if (!list.length) { tb.innerHTML = `<tr><td colspan="9"><div class="empty-state">${orders.length ? 'No orders match.' : 'No orders yet — click “+ new order” when someone wants a custom piece.'}</div></td></tr>`; return; }
@@ -431,7 +433,7 @@ function renderOrders() {
     const late = isLate(o);
     return `<tr class="row-click" onclick="openDetail('${o.id}')">
       <td class="item-num">${esc(o.num)}</td>
-      <td><div class="item-name">${esc(o.name)}</div><div class="item-sub">${esc(o.contact || '')}</div></td>
+      <td><div class="item-name">${esc(o.name)}</div><div class="item-sub">${esc(o.phone || (o.contact && !o.email ? o.contact : ''))}</div><div class="item-sub">${esc(o.email || '')}</div></td>
       <td><div class="item-name" style="font-weight:400">${esc((o.desc || o.type || '').slice(0, 60))}${(o.desc || '').length > 60 ? '…' : ''}</div><div class="item-sub">${esc([o.type, o.size, o.color].filter(Boolean).join(' · '))}</div></td>
       <td class="mono">${fmtDate(o.due)}${late ? ' <span class="pill pill-late">overdue</span>' : ''}</td>
       <td class="num mono">${money(o.price)}</td>
@@ -474,7 +476,10 @@ window.openOrderModal = id => {
   editingId = id || null; const o = id ? orders.find(x => x.id === id) : null;
   $('order-modal-title').textContent = o ? 'edit order' : 'new order';
   $('o-num').value = o ? o.num : nextNum(); $('o-type').value = o ? o.type : 'Custom print';
-  $('o-name').value = o ? o.name : ''; $('o-contact').value = o ? (o.contact || '') : '';
+  $('o-name').value = o ? o.name : '';
+  const legacy = o && !o.phone && !o.email ? String(o.contact || '') : '';
+  $('o-phone').value = o ? (o.phone || (legacy && !legacy.includes('@') ? legacy : '')) : '';
+  $('o-email').value = o ? (o.email || (legacy.includes('@') ? legacy : '')) : '';
   $('o-desc').value = o ? (o.desc || '') : ''; $('o-size').value = o ? (o.size || '') : ''; $('o-color').value = o ? (o.color || '') : '';
   $('o-price').value = o ? o.price : ''; $('o-pct').value = o ? o.deposit_pct : 50;
   $('o-depmethod').value = o ? (o.deposit_method || 'Venmo') : 'Venmo'; $('o-due').value = o ? (o.due || '') : '';
@@ -494,14 +499,16 @@ window.handlePhoto = ev => {
 window.saveOrder = async () => {
   const name = $('o-name').value.trim(), num = $('o-num').value.trim(), price = parseFloat($('o-price').value), pct = parseFloat($('o-pct').value);
   if (!name) { toast('Add the customer name'); $('o-name').focus(); return; }
-  if (!$('o-contact').value.trim()) { toast('Add a phone or email so Sky can reach them'); $('o-contact').focus(); return; }
+  const phone = $('o-phone').value.trim(), email = $('o-email').value.trim();
+  if (phone.replace(/\D/g, '').length < 10) { toast('Add a phone number (10 digits)'); $('o-phone').focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Add a valid email address'); $('o-email').focus(); return; }
   if (!$('o-desc').value.trim()) { toast('Describe what they want'); $('o-desc').focus(); return; }
   if (isNaN(price) || price <= 0) { toast('Add the agreed price'); $('o-price').focus(); return; }
   if (isNaN(pct) || pct < 0 || pct > 100) { toast('Deposit must be 0–100%'); $('o-pct').focus(); return; }
   if (!num) { toast('Add an order number'); return; }
   if (orders.some(o => o.num.toLowerCase() === num.toLowerCase() && o.id !== editingId)) { toast(num + ' is already used'); return; }
   const c = calc(price, pct); const old = editingId ? orders.find(o => o.id === editingId) : null;
-  const data = { num, type: $('o-type').value, name, contact: $('o-contact').value.trim(), desc: $('o-desc').value.trim(), size: $('o-size').value.trim(), color: $('o-color').value.trim(),
+  const data = { num, type: $('o-type').value, name, phone, email, contact: phone + ' · ' + email, desc: $('o-desc').value.trim(), size: $('o-size').value.trim(), color: $('o-color').value.trim(),
     price, deposit_pct: pct, deposit: c.deposit, deposit_method: $('o-depmethod').value, deposit_paid: true, due: $('o-due').value || '', notes: $('o-notes').value.trim(), photo: photoData || null,
     status: old ? old.status : 'new' };
   if (old && old.status === 'done') { data.final_total = Math.round((c.price + (old.tax_charged || 0)) * 100) / 100; data.balance_paid = Math.round((c.price - c.deposit + (old.tax_charged || 0)) * 100) / 100; }
@@ -520,7 +527,7 @@ window.openDetail = id => {
     <div class="detail-grid">
       <div class="full"><b>Order</b><span>${esc(o.desc)}</span></div>
       <div><b>Type</b><span>${esc(o.type)}</span></div><div><b>Size / color</b><span>${esc([o.size, o.color].filter(Boolean).join(' · ') || '—')}</span></div>
-      <div><b>Contact</b><span>${esc(o.contact)}</span></div><div><b>Due</b><span>${fmtDate(o.due)}</span></div>
+      <div><b>Phone</b><span>${esc(o.phone || (o.email ? '—' : o.contact) || '—')}</span></div><div><b>Email</b><span>${esc(o.email || '—')}</span></div><div><b>Due</b><span>${fmtDate(o.due)}</span></div>
       <div><b>Agreed price</b><span>${money(o.price)}</span></div>
       <div><b>Deposit (${o.deposit_pct}%)</b><span>${money(o.deposit)} · ${esc(o.deposit_method || '')}</span></div>
       ${o.status === 'done'
@@ -575,11 +582,11 @@ function custHTML(o, c) {
     ${o.due ? `<div class="cust-row"><span>Target date</span><span>${fmtDate(o.due)}</span></div>` : ''}
     <p class="cust-note" style="margin-top:16px">Your deposit holds your spot and covers materials. The balance and sales tax are due when you pick up your piece. Thank you for supporting Sky!</p>`;
 }
-window.closeCust = () => $('cust').classList.remove('open');
+window.closeCust = () => { $('cust').classList.remove('open'); $('qr-modal').classList.remove('open'); };
 window.showCustomer = id => {
   const o = orders.find(x => x.id === id); if (!o) return;
   $('cust-body').innerHTML = custHTML(o, calc(o.price, o.deposit_pct));
-  $('cust-actions').innerHTML = `<button class="q-primary" onclick="closeCust()">done</button><button onclick="closeCust();$('qr-modal').classList.add('open')">pay qr</button>`;
+  $('cust-actions').innerHTML = `<button class="q-primary" onclick="closeCust()">done</button><button onclick="$('qr-modal').classList.add('open')">pay qr</button>`;
   closeModal('detail-modal'); $('cust').classList.add('open'); $('cust').scrollTop = 0;
 };
 window.showCustomerFromForm = () => {
@@ -588,16 +595,16 @@ window.showCustomerFromForm = () => {
   if (isNaN(pct) || pct < 0 || pct > 100) { toast('Deposit must be 0–100%'); return; }
   const o = { name: $('o-name').value.trim(), num: $('o-num').value.trim(), desc: $('o-desc').value.trim() || '(describe the piece)', type: $('o-type').value, size: $('o-size').value.trim(), color: $('o-color').value.trim(), due: $('o-due').value, deposit_pct: pct };
   $('cust-body').innerHTML = custHTML(o, calc(price, pct));
-  $('cust-actions').innerHTML = `<button onclick="closeCust()">back to edit</button><button onclick="closeModal('qr-modal');$('qr-modal').classList.add('open')">pay qr</button><button class="q-primary" onclick="closeCust();saveOrder()">deposit received · save</button>`;
+  $('cust-actions').innerHTML = `<button onclick="closeCust()">back to edit</button><button onclick="$('qr-modal').classList.add('open')">pay qr</button><button class="q-primary" onclick="closeCust();saveOrder()">deposit received · save</button>`;
   $('cust').classList.add('open'); $('cust').scrollTop = 0;
 };
 
 // CSV
 const cc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 window.exportCSV = () => {
-  const rows = [['Order #', 'Status', 'Customer', 'Contact', 'Type', 'Description', 'Size', 'Colors', 'Due', 'Price', 'Deposit %', 'Deposit', 'Deposit paid by', 'Tax', 'Balance', 'Balance paid by', 'Total', 'Notes'],
+  const rows = [['Order #', 'Status', 'Customer', 'Phone', 'Email', 'Type', 'Description', 'Size', 'Colors', 'Due', 'Price', 'Deposit %', 'Deposit', 'Deposit paid by', 'Tax', 'Balance', 'Balance paid by', 'Total', 'Notes'],
     ...orders.map(o => { const c = calc(o.price, o.deposit_pct, taxRate); const d = o.status === 'done';
-      return [o.num, STATUS_LABEL[o.status], o.name, o.contact, o.type, o.desc, o.size, o.color, o.due, o.price, o.deposit_pct, o.deposit, o.deposit_method, d ? o.tax_charged : c.tax, d ? o.balance_paid : c.balance, o.balance_method || '', d ? o.final_total : c.total, o.notes]; })];
+      return [o.num, STATUS_LABEL[o.status], o.name, o.phone || (o.email ? '' : o.contact), o.email, o.type, o.desc, o.size, o.color, o.due, o.price, o.deposit_pct, o.deposit, o.deposit_method, d ? o.tax_charged : c.tax, d ? o.balance_paid : c.balance, o.balance_method || '', d ? o.final_total : c.total, o.notes]; })];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cc).join(',')).join('\n')], { type: 'text/csv' }));
   a.download = 'skylane-orders-' + todayStr() + '.csv'; a.click(); URL.revokeObjectURL(a.href); toast('Exported');
 };
