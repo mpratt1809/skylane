@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>skylane — inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #2d3d38; --surface: #243530; --border: #3a4d48;
+  --text: #f0ece4; --muted: #7a9898; --faint: #3d5048;
+  --accent: #7a9aac; --accent-light: #1e3040;
+  --green: #6a9a7a; --green-bg: #1e3028;
+  --amber: #c8a870; --amber-bg: #2a2818;
+  --red: #c87870; --red-bg: #2a1c1c;
+  --radius: 10px; --radius-sm: 6px;
+  --font: 'Syne', sans-serif; --sans: 'Inter', sans-serif; --mono: 'DM Mono', monospace;
+}
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+.page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+::placeholder { color: var(--faint); opacity: 1; }
+
+/* Header */
+.header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem; }
+.logo-area { display: flex; align-items: center; gap: 10px; }
+.logo-mark { width: 34px; height: 34px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.logo-mark svg { width: 18px; height: 18px; }
+.logo-name { font-family: var(--font); font-size: 17px; font-weight: 800; text-transform: lowercase; letter-spacing: -0.02em; }
+.logo-name span { color: var(--accent); }
+.logo-sub { font-size: 11px; font-weight: 300; color: var(--muted); margin-top: 1px; letter-spacing: 0.04em; }
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sync-label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sync-dot.live { background: var(--accent); }
+.sync-dot.offline { background: var(--red); }
+.sync-dot.local { background: var(--amber); }
+.sync-dot.loading { background: var(--amber); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+/* Buttons */
+.btn { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+.btn:hover { background: var(--accent-light); }
+.btn-primary { background: var(--accent); color: #1a2830; border-color: var(--accent); font-weight: 700; }
+.btn-primary:hover { background: #8aaabb; }
+.btn-sell { background: var(--green-bg); color: var(--green); border-color: var(--green); font-weight: 700; }
+.btn-sell:hover { background: #26402f; }
+.btn-sell:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-danger { color: var(--red); border-color: transparent; background: transparent; }
+.btn-danger:hover { background: var(--red-bg); }
+.back-link { font-family: var(--font); font-size: 12px; font-weight: 700; color: var(--muted); text-decoration: none; text-transform: lowercase; letter-spacing: -0.01em; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); transition: color 0.15s; }
+.back-link:hover { color: var(--accent); }
+
+/* Local-mode banner */
+.banner { display: none; background: var(--amber-bg); border: 1px solid var(--amber); color: var(--amber); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; line-height: 1.55; margin-bottom: 1.25rem; }
+.banner.show { display: block; }
+.banner code { font-family: var(--mono); font-size: 11px; background: rgba(0,0,0,0.25); padding: 1px 5px; border-radius: 4px; }
+
+/* Stats */
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 1.75rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.stat-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); margin-bottom: 6px; }
+.stat-value { font-size: 22px; font-weight: 500; font-family: var(--mono); color: var(--text); }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.tax-input-wrap { display: flex; align-items: center; gap: 4px; }
+.tax-input-wrap input { width: 78px; font-family: var(--mono); font-size: 20px; color: var(--text); background: transparent; border: none; border-bottom: 1px dashed var(--border); padding: 0; }
+.tax-input-wrap input:focus { outline: none; border-bottom-color: var(--accent); }
+.tax-input-wrap span { font-family: var(--mono); font-size: 20px; color: var(--muted); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+.tab { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 8px 16px; border: none; background: none; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-family: var(--font); font-weight: 800; }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeUp 0.25s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* Toolbar */
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.search-wrap { flex: 1; min-width: 200px; position: relative; }
+.search-wrap input { width: 100%; font-family: var(--sans); font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px 8px 34px; }
+.search-wrap input:focus { outline: none; border-color: var(--accent); }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 14px; pointer-events: none; }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-btn { font-family: var(--sans); font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: var(--accent); color: #1a2830; border-color: var(--accent); font-weight: 700; }
+
+/* Table */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 860px; }
+table.data th { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+table.data th.num, table.data td.num { text-align: right; }
+table.data td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--muted); }
+table.data tr:last-child td { border-bottom: none; }
+table.data tr:hover td { background: var(--accent-light); }
+td.mono, .mono { font-family: var(--mono); font-size: 12px; }
+.item-num { font-family: var(--mono); font-size: 12px; color: var(--accent); white-space: nowrap; }
+.item-name { color: var(--text); font-weight: 500; }
+.item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.thumb { width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--accent-light); border: 1px solid var(--border); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--faint); cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.total-cell { color: var(--text); font-weight: 500; }
+.pill { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 99px; white-space: nowrap; display: inline-block; }
+.pill-in { background: var(--green-bg); color: var(--green); }
+.pill-low { background: var(--amber-bg); color: var(--amber); }
+.pill-out { background: var(--red-bg); color: var(--red); }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: var(--faint); font-size: 14px; }
+tfoot td { font-weight: 500; color: var(--text); background: var(--bg); }
+
+/* Sales summary chips */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 5px 12px; font-size: 12px; color: var(--muted); }
+.chip b { color: var(--text); font-family: var(--mono); font-weight: 500; margin-left: 4px; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; overflow-y: auto; padding: 2rem 1rem; }
+.modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+.modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); width: 100%; max-width: 640px; overflow: hidden; }
+.modal.narrow { max-width: 420px; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.modal-title { font-family: var(--font); font-size: 16px; font-weight: 800; text-transform: lowercase; }
+.modal-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 1.5rem; }
+.modal-footer { display: flex; gap: 10px; padding: 1rem 1.5rem; border-top: 1px solid var(--border); justify-content: flex-end; }
+
+/* Forms */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--faint); }
+.field input, .field select, .field textarea { font-family: var(--sans); font-size: 13px; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--surface); transition: border-color 0.15s; }
+.field select option { background: var(--surface); color: var(--text); }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 70px; }
+.field .hint { font-size: 11px; color: var(--muted); }
+.section-divider { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); margin: 1rem 0 0.25rem; padding-bottom: 6px; border-bottom: 1px solid var(--border); grid-column: 1 / -1; }
+.calc-box { grid-column: 1 / -1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.calc-box b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+.photo-box { width: 100%; height: 150px; background: var(--accent-light); border: 1px dashed var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--faint); font-size: 13px; overflow: hidden; margin-bottom: 12px; }
+.photo-box img { width: 100%; height: 100%; object-fit: contain; }
+#photo-input { display: none; }
+
+/* Toast & lightbox */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--accent); color: #1a2830; font-size: 13px; font-weight: 700; padding: 10px 16px; border-radius: var(--radius-sm); opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; z-index: 999; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 100%; max-height: 90vh; border-radius: var(--radius); }
+.lightbox-close { position: absolute; top: 16px; right: 20px; color: #fff; font-size: 28px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-area">
+      <div class="logo-mark">
+        <svg viewBox="0 0 22 22" fill="none"><path d="M3 16L11 4l8 12" stroke="#7a9aac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 16l4-6.5L15 16" stroke="#7a9aac" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/></svg>
+      </div>
+      <div>
+        <div class="logo-name">sky<span>lane</span></div>
+        <div class="logo-sub">inventory &amp; market sales</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="sync-label"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-label">Connecting…</span></div>
+      <a href="index.html" class="back-link">← hub</a>
+      <button class="btn" onclick="importSeed()">import website items</button>
+      <button class="btn" onclick="exportCSV()">export csv</button>
+      <button class="btn btn-primary" onclick="openItemModal()">+ add item</button>
+    </div>
+  </div>
+
+  <div class="banner" id="local-banner">
+    <b>Saving on this device only.</b> The shared database didn't accept the inventory data, so items and sales are stored in this browser and won't show on Sky's or Meagan's other devices.
+    To share them, allow the collections <code>inventory</code>, <code>inventory_sales</code> and <code>inventory_settings</code> in the Firebase (Firestore) security rules, then reload.
+  </div>
+
+  <!-- Stats -->
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-label">Items</div><div class="stat-value" id="stat-items">0</div><div class="stat-sub" id="stat-items-sub">in the catalog</div></div>
+    <div class="stat-card"><div class="stat-label">Units in stock</div><div class="stat-value" id="stat-units">0</div><div class="stat-sub" id="stat-units-sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Stock value (retail)</div><div class="stat-value" id="stat-value">$0</div><div class="stat-sub">before tax</div></div>
+    <div class="stat-card"><div class="stat-label">Sales today</div><div class="stat-value" id="stat-today">$0</div><div class="stat-sub" id="stat-today-sub">0 items sold</div></div>
+    <div class="stat-card"><div class="stat-label">Sales tax collected</div><div class="stat-value" id="stat-tax">$0</div><div class="stat-sub">all logged sales</div></div>
+    <div class="stat-card"><div class="stat-label">Sales tax rate</div>
+      <div class="tax-input-wrap"><input type="number" id="tax-rate" step="0.01" min="0" max="20" value="8.25" onchange="changeTaxRate(this.value)"/><span>%</span></div>
+      <div class="stat-sub">applies to every item</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('inventory',this)">inventory</button>
+    <button class="tab" onclick="switchTab('sales',this)">sales log</button>
+  </div>
+
+  <!-- Inventory tab -->
+  <div class="tab-content active" id="tab-inventory">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="search by item number, name, size or color…" oninput="renderInventory()"/>
+      </div>
+      <div class="filter-row" id="filter-row"></div>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr>
+          <th></th><th>Item #</th><th>Item</th><th>Size / color</th>
+          <th class="num">Price</th><th class="num">Tax</th><th class="num">Total</th><th class="num">Cost</th><th class="num">Stock</th><th></th>
+        </tr></thead>
+        <tbody id="inv-tbody"><tr><td colspan="10"><div class="empty-state">Connecting…</div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sales tab -->
+  <div class="tab-content" id="tab-sales">
+    <div class="toolbar">
+      <div class="filter-row">
+        <button class="filter-btn active" id="sf-today" onclick="setSalesFilter('today')">today</button>
+        <button class="filter-btn" id="sf-all" onclick="setSalesFilter('all')">all sales</button>
+      </div>
+    </div>
+    <div class="chip-row" id="sales-chips"></div>
+    <div class="table-wrap">
+      <table class="data" style="min-width:760px">
+        <thead><tr>
+          <th>Time</th><th>Item #</th><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Discount</th><th class="num">Tax</th><th class="num">Total</th><th>Paid by</th><th></th>
+        </tr></thead>
+        <tbody id="sales-tbody"></tbody>
+        <tfoot id="sales-tfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Add / edit item modal -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="item-modal-title">add item</div>
+      <button class="modal-close" onclick="closeModal('item-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="photo-box" id="photo-box" onclick="document.getElementById('photo-input').click()">click to add a photo</div>
+      <input type="file" id="photo-input" accept="image/*" onchange="handlePhoto(event)"/>
+      <div class="form-grid">
+        <div class="field"><label>Item number</label><input type="text" id="f-num" placeholder="SKY-001"/></div>
+        <div class="field"><label>Category</label>
+          <select id="f-category" onchange="onCategoryChange()"></select>
+        </div>
+        <div class="field full"><label>Item name</label><input type="text" id="f-name" placeholder="e.g. Ceramic jewelry tray — speckled white"/></div>
+
+        <div class="section-divider">size &amp; color</div>
+        <div class="field"><label id="f-size-label">Size</label><input type="text" id="f-size" list="size-options" placeholder='e.g. 4" × 4"'/>
+          <datalist id="size-options"></datalist></div>
+        <div class="field"><label>Color / details</label><input type="text" id="f-color" placeholder="e.g. navy &amp; cream, resin finish"/></div>
+
+        <div class="section-divider">pricing &amp; stock</div>
+        <div class="field"><label>Price ($)</label><input type="number" id="f-price" step="0.01" min="0" placeholder="0.00" oninput="updateCalc()"/></div>
+        <div class="field"><label>Cost / materials ($)</label><input type="number" id="f-cost" step="0.01" min="0" placeholder="0.00" oninput="updateCalc()"/></div>
+        <div class="field"><label>Quantity in stock</label><input type="number" id="f-qty" step="1" min="0" value="1" oninput="updateCalc()"/></div>
+        <div class="calc-box" id="calc-box"></div>
+
+        <div class="section-divider">notes</div>
+        <div class="field full"><textarea id="f-notes" placeholder="Materials, story, care instructions, where it's displayed…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('item-modal')">cancel</button>
+      <button class="btn btn-primary" id="item-save-btn" onclick="saveItem()">save item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sell modal -->
+<div class="modal-overlay" id="sell-modal">
+  <div class="modal narrow">
+    <div class="modal-header">
+      <div class="modal-title">record a sale</div>
+      <button class="modal-close" onclick="closeModal('sell-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:14px;">
+        <div class="item-name" id="sell-name"></div>
+        <div class="item-sub" id="sell-sub"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Quantity</label><input type="number" id="s-qty" min="1" step="1" value="1" oninput="updateSellCalc()"/></div>
+        <div class="field"><label>Discount ($)</label><input type="number" id="s-discount" min="0" step="0.01" value="0" oninput="updateSellCalc()"/></div>
+        <div class="field full"><label>Paid by</label>
+          <select id="s-payment"><option>Venmo</option><option>Zelle</option><option>Cash</option><option>Card</option><option>Other</option></select>
+        </div>
+        <div class="calc-box" id="sell-calc"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('sell-modal')">cancel</button>
+      <button class="btn btn-sell" onclick="confirmSale()">record sale</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="lightbox-close">&times;</span>
+  <img id="lightbox-img" src="" alt=""/>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// ── Config ───────────────────────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyAun3Pl1UzjFATAFCb8SxuXqOfw0qsmuko",
+  authDomain: "skylane-515de.firebaseapp.com",
+  projectId: "skylane-515de",
+  storageBucket: "skylane-515de.firebasestorage.app",
+  messagingSenderId: "391640319800",
+  appId: "1:391640319800:web:7699f961f6fd73ebb0a3cd"
+};
+const FB = "https://www.gstatic.com/firebasejs/12.10.0/";
+const CATEGORIES = ['Wooden circle', 'Canvas painting', 'Mixed media', 'Ceramic / jewelry tray', 'Print', 'Sticker', 'Clothing', 'Other'];
+const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'One size', 'Youth S', 'Youth M', 'Youth L'];
+const ART_SIZES = ['2" × 2"', '3" × 3"', '4" × 4"', '5" × 7"', '8" × 10"', '11" × 14"', '16" × 20"', '24" × 36"'];
+const LOW_STOCK = 0; // every piece is 1-of-1, so no "running low" warnings
+const DEFAULT_TAX = 8.25;
+
+
+// ── Starter inventory pulled from byskylane.com/shop (Etsy items excluded) ──
+const IMG = 'https://static1.squarespace.com/static/69c5327a70ccf60b4da367c8/69c53327b54a9a633095ba9b/';
+const WC = (label, img, out) => ({ name: 'Wooden Circle (' + label + ')', category: 'Wooden circle', size: '6.5" diameter', color: 'hand-drawn face, wood',
+  price: 26, qty: out ? 0 : 1, notes: 'Freehanded, never duplicated. Wall hanging mechanism included. Website label (' + label + ').', img });
+const SEED = [
+  WC('.01','6ab2e9e7d5e67563c3b48ce2/1791603633755/IMG_0186.jpeg', true),
+  WC('.2','6ab2ede82efa7c342b2e6eda/1791603650128/IMG_0187.jpeg'),
+  WC('.3','6ab2ef2a2efa7c342b2e7044/1791603655746/IMG_0190.jpeg'),
+  WC('.4','6ab2ef9fae14e00b87abb8ab/1791603657635/IMG_0194.jpeg'),
+  WC('.5','6ab2f052d5e67563c3b493d2/1791603660416/IMG_0197.jpeg'),
+  WC('.6','6ab2f10cae14e00b87abba39/1791603663997/IMG_0201.jpeg'),
+  WC('.7','6ab2f18544aea31d23deebe6/1791603665700/IMG_0203.jpeg', true),
+  WC('.8','6ab2f204d5e67563c3b495e1/1791603668279/IMG_0206.jpeg'),
+  WC('.9','6ab2f288ae14e00b87abbc25/1791603670251/IMG_0208.jpeg', true),
+  WC('1.1','6ab2f2d7ae14e00b87abbc76/1791603671126/IMG_0212.jpeg'),
+  WC('1.2','6ab2f36d2efa7c342b2e757d/1791603673831/IMG_0215.jpeg'),
+  WC('1.3','6ab2f41cae14e00b87abbe40/1791603677379/IMG_0219.jpeg'),
+  WC('1.4','6ab2f492ae14e00b87abbef8/1791603679910/IMG_0222.jpeg'),
+  WC('1.5','6ab2f4f244aea31d23def087/1791603681700/IMG_0224.jpeg', true),
+  WC('1.6','6ab2f54fae14e00b87abbfd4/1791603682836/IMG_0226.jpeg'),
+  WC('1.7','6ab2f5b2d5e67563c3b49aa3/1791603684912/IMG_0231.jpeg'),
+  { name: 'Jewelry Tray - Misty Purp', category: 'Ceramic / jewelry tray', size: '6" × 4"', color: 'misty purple, ceramic', price: 55, qty: 1, notes: '', img: '6a3c01aeac41db618c432852/1788233353497/IMG_8869.jpeg' },
+  { name: 'Jewelry Tray - Spotted Blue', category: 'Ceramic / jewelry tray', size: '6" × 4"', color: 'spotted blue, ceramic', price: 55, qty: 0, notes: '', img: '6a3c03098968ae6f9244a47a/1788233356512/IMG_8888.jpeg' },
+  { name: 'Hollow', category: 'Mixed media', size: "4' × 1'", color: 'wood, stain, paint, resin', price: 444, qty: 1, notes: '', img: '6a22f77858b73f530a6ca2c3/1788223399294/Hollow%2B3.jpg' },
+  { name: 'Topaz', category: 'Mixed media', size: "4' × 1'", color: 'wood, stain, paint, resin', price: 444, qty: 1, notes: '', img: '6a22f6759d129d02efd599bd/1788223396899/Topaz%2B3.jpg' },
+  { name: 'Lucid', category: 'Mixed media', size: '18 1/4" diameter', color: 'wood, stain, paint, resin', price: 333, qty: 1, notes: '', img: '6a22f5ad9d129d02efd5991f/1796255108144/Lucid%2B1.jpg' },
+  { name: 'Scorch', category: 'Mixed media', size: '18 1/4" diameter', color: 'wood, stain, paint, resin', price: 333, qty: 1, notes: '', img: '6a22ec789d129d02efd59066/1788223377189/Scorch%252B1.jpg' },
+  { name: 'Oracle', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095baa5/1788183949905/Oracle+2.jpg' },
+  { name: 'Lumen', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095baa9/1788183949908/Lumen%2B1.jpg' },
+  { name: 'Vigil', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095bab5/1788183949922/Vigil+3.jpg' },
+].map((d, k) => ({ id: 'web-' + String(k + 1).padStart(3, '0'), num: 'SKY-' + String(k + 1).padStart(3, '0'),
+  name: d.name, category: d.category, size: d.size, color: d.color, price: d.price, cost: null, qty: d.qty, notes: d.notes,
+  photo: IMG + d.img + '?format=750w', created_at: 1000 + k }));
+
+// ── State ────────────────────────────────────────────────────────────────────
+let items = [], sales = [], taxRate = DEFAULT_TAX;
+let mode = 'loading';            // 'cloud' | 'local' | 'loading'
+let db = null, fs = null;        // firestore handle + module
+let catFilter = 'all', salesFilter = 'today';
+let editingId = null, photoData = null, sellingId = null;
+const LS = { items: 'skylane_inv_items', sales: 'skylane_inv_sales', tax: 'skylane_inv_tax' };
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money0 = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const uid = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); }
+
+// Price math in whole cents so totals never drift. Returns dollars.
+function calc(price, qty = 1, discount = 0, rate = taxRate) {
+  const subC = Math.max(0, Math.round((Number(price) || 0) * 100) * (Number(qty) || 0) - Math.round((Number(discount) || 0) * 100));
+  const taxC = Math.round(subC * (Number(rate) || 0) / 100);
+  return { sub: subC / 100, tax: taxC / 100, total: (subC + taxC) / 100 };
+}
+function setSync(state, label) {
+  $('sync-dot').className = 'sync-dot ' + state;
+  $('sync-label').textContent = label;
+}
+const ts = () => Date.now();
+
+// ── Storage layer (Firestore, with a local fallback) ─────────────────────────
+function loadLocal() {
+  try { items = JSON.parse(localStorage.getItem(LS.items)) || []; } catch (e) { items = []; }
+  try { sales = JSON.parse(localStorage.getItem(LS.sales)) || []; } catch (e) { sales = []; }
+  const t = parseFloat(localStorage.getItem(LS.tax)); taxRate = isNaN(t) ? DEFAULT_TAX : t;
+}
+function persistLocal() {
+  try {
+    localStorage.setItem(LS.items, JSON.stringify(items));
+    localStorage.setItem(LS.sales, JSON.stringify(sales));
+    localStorage.setItem(LS.tax, String(taxRate));
+  } catch (e) { toast('Could not save — browser storage is full. Remove some photos.'); }
+}
+function goLocal(reason) {
+  if (mode === 'local') return;
+  console.warn('Inventory using local storage:', reason);
+  mode = 'local';
+  loadLocal();
+  setSync('local', 'This device only');
+  $('local-banner').classList.add('show');
+  renderAll();
+}
+
+async function startCloud() {
+  try {
+    const app = await import(FB + 'firebase-app.js');
+    fs = await import(FB + 'firebase-firestore.js');
+    db = fs.getFirestore(app.initializeApp(firebaseConfig));
+  } catch (e) { return goLocal(e); }
+
+  let opened = 0;
+  const ok = () => { if (mode !== 'local') { mode = 'cloud'; setSync('live', 'Live'); } };
+  const fail = e => goLocal(e);
+
+  fs.onSnapshot(fs.query(fs.collection(db, 'inventory'), fs.orderBy('created_at')), snap => {
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() })); ok(); renderAll();
+  }, fail);
+  fs.onSnapshot(fs.query(fs.collection(db, 'inventory_sales'), fs.orderBy('created_at', 'desc')), snap => {
+    sales = snap.docs.map(d => ({ id: d.id, ...d.data() })); ok(); renderAll();
+  }, fail);
+  fs.onSnapshot(fs.doc(db, 'inventory_settings', 'main'), snap => {
+    if (snap.exists() && typeof snap.data().taxRate === 'number') taxRate = snap.data().taxRate;
+    ok(); renderAll();
+  }, fail);
+}
+
+async function dbSaveItem(id, data) {
+  if (mode === 'cloud') {
+    try {
+      if (id) await fs.updateDoc(fs.doc(db, 'inventory', id), data);
+      else await fs.addDoc(fs.collection(db, 'inventory'), { ...data, created_at: ts() });
+      return;
+    } catch (e) { goLocal(e); }
+  }
+  if (id) items = items.map(i => i.id === id ? { ...i, ...data } : i);
+  else items.push({ id: uid(), ...data, created_at: ts() });
+  persistLocal(); renderAll();
+}
+async function dbDeleteItem(id) {
+  if (mode === 'cloud') {
+    try { await fs.deleteDoc(fs.doc(db, 'inventory', id)); return; } catch (e) { goLocal(e); }
+  }
+  items = items.filter(i => i.id !== id); persistLocal(); renderAll();
+}
+async function dbRecordSale(sale, itemId, qty) {
+  if (mode === 'cloud') {
+    try {
+      await fs.addDoc(fs.collection(db, 'inventory_sales'), { ...sale, created_at: ts() });
+      await fs.updateDoc(fs.doc(db, 'inventory', itemId), { qty: fs.increment(-qty) });
+      return;
+    } catch (e) { goLocal(e); }
+  }
+  sales.unshift({ id: uid(), ...sale, created_at: ts() });
+  items = items.map(i => i.id === itemId ? { ...i, qty: Math.max(0, (i.qty || 0) - qty) } : i);
+  persistLocal(); renderAll();
+}
+async function dbUndoSale(sale) {
+  if (mode === 'cloud') {
+    try {
+      await fs.deleteDoc(fs.doc(db, 'inventory_sales', sale.id));
+      if (items.some(i => i.id === sale.item_id)) await fs.updateDoc(fs.doc(db, 'inventory', sale.item_id), { qty: fs.increment(sale.qty) });
+      return;
+    } catch (e) { goLocal(e); }
+  }
+  sales = sales.filter(s => s.id !== sale.id);
+  items = items.map(i => i.id === sale.item_id ? { ...i, qty: (i.qty || 0) + sale.qty } : i);
+  persistLocal(); renderAll();
+}
+async function dbSetTax(rate) {
+  taxRate = rate;
+  if (mode === 'cloud') {
+    try { await fs.setDoc(fs.doc(db, 'inventory_settings', 'main'), { taxRate: rate }); return; } catch (e) { goLocal(e); }
+  }
+  persistLocal(); renderAll();
+}
+
+
+async function dbImportSeed() {
+  const have = new Set(items.map(i => i.num.toLowerCase()));
+  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()));
+  if (!todo.length) { toast('Already imported'); return; }
+  if (mode === 'cloud') {
+    try {
+      for (const d of todo) { const { id, ...rest } = d; await fs.setDoc(fs.doc(db, 'inventory', id), rest); }
+      return toast('Imported ' + todo.length + ' items');
+    } catch (e) { goLocal(e); }
+  }
+  const have2 = new Set(items.map(i => i.id));
+  todo.forEach(d => { if (!have2.has(d.id)) items.push({ ...d }); });
+  persistLocal(); renderAll(); toast('Imported ' + todo.length + ' items');
+}
+window.importSeed = () => {
+  const sold = SEED.filter(d => d.qty === 0).length;
+  if (confirm(`Import ${SEED.length} items from byskylane.com (${sold} marked sold out, the rest 1 each)? Etsy items are not included.`)) dbImportSeed();
+};
+
+// ── Rendering ────────────────────────────────────────────────────────────────
+function stockPill(q) {
+  q = Number(q) || 0;
+  if (q <= 0) return '<span class="pill pill-out">sold out</span>';
+  if (q <= LOW_STOCK) return `<span class="pill pill-low">${q} left</span>`;
+  return `<span class="pill pill-in">${q} in stock</span>`;
+}
+function sizeColor(i) {
+  const parts = [i.size, i.color].filter(Boolean).map(esc);
+  return parts.length ? parts.join(' · ') : '<span style="color:var(--faint)">—</span>';
+}
+function isToday(t) { return new Date(t).toDateString() === new Date().toDateString(); }
+
+function renderFilters() {
+  const present = CATEGORIES.filter(c => items.some(i => i.category === c));
+  const row = $('filter-row');
+  row.innerHTML = ['all', ...present].map(c =>
+    `<button class="filter-btn ${catFilter === c ? 'active' : ''}" onclick="setCatFilter('${c.replace(/'/g, "\\'")}')">${esc(c.toLowerCase())}</button>`).join('');
+  if (catFilter !== 'all' && !present.includes(catFilter)) catFilter = 'all';
+}
+
+function renderInventory() {
+  const q = ($('search-input').value || '').toLowerCase();
+  let list = items.slice().sort((a, b) => String(a.num || '').localeCompare(String(b.num || ''), undefined, { numeric: true }));
+  if (catFilter !== 'all') list = list.filter(i => i.category === catFilter);
+  if (q) list = list.filter(i => [i.num, i.name, i.size, i.color, i.category].some(v => String(v || '').toLowerCase().includes(q)));
+  const tb = $('inv-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="10"><div class="empty-state">${items.length ? 'No items match.' : 'No items yet — add one, or <button class="btn btn-primary" onclick="importSeed()">import Sky’s website inventory</button>'}</div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(i => {
+    const c = calc(i.price, 1, 0);
+    const out = (Number(i.qty) || 0) <= 0;
+    return `<tr>
+      <td><div class="thumb" ${i.photo ? `onclick="openLightbox('${i.id}')"` : ''}>${i.photo ? `<img src="${i.photo}" alt="" onerror="this.parentNode.removeAttribute('onclick');this.parentNode.textContent='no photo'"/>` : 'no photo'}</div></td>
+      <td class="item-num">${esc(i.num)}</td>
+      <td><div class="item-name">${esc(i.name)}</div><div class="item-sub">${esc(i.category || '')}${i.notes ? ' · ' + esc(i.notes.slice(0, 40)) + (i.notes.length > 40 ? '…' : '') : ''}</div></td>
+      <td>${sizeColor(i)}</td>
+      <td class="num mono">${money(i.price)}</td>
+      <td class="num mono">${money(c.tax)}</td>
+      <td class="num mono total-cell">${money(c.total)}</td>
+      <td class="num mono">${i.cost !== undefined && i.cost !== '' && i.cost !== null ? money(i.cost) : '—'}</td>
+      <td class="num">${stockPill(i.qty)}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-sell" ${out ? 'disabled' : ''} onclick="openSell('${i.id}')">sell</button>
+        <button class="btn btn-sm" onclick="openItemModal('${i.id}')">edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteItem('${i.id}')">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSales() {
+  const list = salesFilter === 'today' ? sales.filter(s => isToday(s.created_at)) : sales;
+  const tb = $('sales-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="10"><div class="empty-state">${salesFilter === 'today' ? 'No sales logged today.' : 'No sales logged yet.'} Use the “sell” button on an item when it sells.</div></td></tr>`;
+    $('sales-tfoot').innerHTML = ''; $('sales-chips').innerHTML = ''; return;
+  }
+  tb.innerHTML = list.map(s => {
+    const d = new Date(s.created_at);
+    const when = salesFilter === 'today' ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `<tr>
+      <td class="mono">${when}</td>
+      <td class="item-num">${esc(s.num)}</td>
+      <td><div class="item-name">${esc(s.name)}</div><div class="item-sub">${[s.size, s.color].filter(Boolean).map(esc).join(' · ')}</div></td>
+      <td class="num mono">${s.qty}</td>
+      <td class="num mono">${money(s.unit_price)}</td>
+      <td class="num mono">${s.discount ? '−' + money(s.discount) : '—'}</td>
+      <td class="num mono">${money(s.tax)}</td>
+      <td class="num mono total-cell">${money(s.total)}</td>
+      <td>${esc(s.payment)}</td>
+      <td><div class="row-actions"><button class="btn btn-sm btn-danger" onclick="undoSale('${s.id}')">undo</button></div></td>
+    </tr>`;
+  }).join('');
+  const sum = k => list.reduce((a, s) => a + (Number(s[k]) || 0), 0);
+  $('sales-tfoot').innerHTML = `<tr><td colspan="3">Totals</td><td class="num mono">${sum('qty')}</td><td class="num mono">${money(sum('unit_price') && list.reduce((a, s) => a + s.unit_price * s.qty, 0))}</td><td class="num mono">${money(sum('discount'))}</td><td class="num mono">${money(sum('tax'))}</td><td class="num mono">${money(sum('total'))}</td><td colspan="2"></td></tr>`;
+  const byPay = {};
+  list.forEach(s => { byPay[s.payment] = (byPay[s.payment] || 0) + (Number(s.total) || 0); });
+  $('sales-chips').innerHTML = Object.entries(byPay).map(([p, v]) => `<span class="chip">${esc(p)}<b>${money(v)}</b></span>`).join('') +
+    `<span class="chip">Tax to remit<b>${money(sum('tax'))}</b></span>`;
+}
+
+function renderStats() {
+  const units = items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+  const value = items.reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+  const today = sales.filter(s => isToday(s.created_at));
+  const low = items.filter(i => (Number(i.qty) || 0) > 0 && (Number(i.qty) || 0) <= LOW_STOCK).length;
+  const out = items.filter(i => (Number(i.qty) || 0) <= 0).length;
+  $('stat-items').textContent = items.length;
+  $('stat-items-sub').textContent = out ? out + ' sold out' : 'in the catalog';
+  $('stat-units').textContent = units;
+  $('stat-units-sub').textContent = low ? low + ' running low' : 'ready to sell';
+  $('stat-value').textContent = money0(value);
+  $('stat-today').textContent = money(today.reduce((a, s) => a + (Number(s.total) || 0), 0));
+  const n = today.reduce((a, s) => a + (Number(s.qty) || 0), 0);
+  $('stat-today-sub').textContent = n + (n === 1 ? ' item sold' : ' items sold') + ' · incl. tax';
+  $('stat-tax').textContent = money(sales.reduce((a, s) => a + (Number(s.tax) || 0), 0));
+  if (document.activeElement !== $('tax-rate')) $('tax-rate').value = taxRate;
+}
+
+function renderAll() { renderStats(); renderFilters(); renderInventory(); renderSales(); }
+
+// ── UI actions ───────────────────────────────────────────────────────────────
+window.switchTab = (name, btn) => {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); $('tab-' + name).classList.add('active');
+};
+window.setCatFilter = c => { catFilter = c; renderFilters(); renderInventory(); };
+window.setSalesFilter = f => { salesFilter = f; $('sf-today').classList.toggle('active', f === 'today'); $('sf-all').classList.toggle('active', f === 'all'); renderSales(); };
+window.renderInventory = renderInventory;
+window.closeModal = id => $(id).classList.remove('open');
+window.changeTaxRate = v => {
+  const r = parseFloat(v);
+  if (isNaN(r) || r < 0 || r > 20) { toast('Enter a tax rate between 0 and 20'); $('tax-rate').value = taxRate; return; }
+  dbSetTax(r); toast('Tax rate set to ' + r + '%');
+};
+window.openLightbox = id => { const i = items.find(x => x.id === id); if (!i || !i.photo) return; $('lightbox-img').src = i.photo; $('lightbox').classList.add('open'); };
+window.closeLightbox = () => $('lightbox').classList.remove('open');
+
+// ── Item modal ───────────────────────────────────────────────────────────────
+function nextItemNumber() {
+  let max = 0;
+  items.forEach(i => { const m = /(\d+)\s*$/.exec(i.num || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+  return 'SKY-' + String(max + 1).padStart(3, '0');
+}
+function fillCategoryOptions() {
+  $('f-category').innerHTML = CATEGORIES.map(c => `<option>${esc(c)}</option>`).join('');
+}
+window.onCategoryChange = () => {
+  const clothing = $('f-category').value === 'Clothing';
+  $('f-size-label').textContent = clothing ? 'Size (S, M, L, XL…)' : 'Size';
+  $('f-size').placeholder = clothing ? 'e.g. M' : 'e.g. 4" × 4"';
+  $('size-options').innerHTML = (clothing ? CLOTHING_SIZES : ART_SIZES).map(s => `<option value="${esc(s)}">`).join('');
+};
+window.updateCalc = () => {
+  const price = parseFloat($('f-price').value) || 0, cost = parseFloat($('f-cost').value);
+  const c = calc(price, 1, 0), qty = parseInt($('f-qty').value, 10) || 0;
+  const profit = isNaN(cost) ? null : price - cost;
+  $('calc-box').innerHTML = `<span>Sales tax <b>${money(c.tax)}</b></span><span>Customer pays <b>${money(c.total)}</b></span>` +
+    (profit === null ? '' : `<span>Profit each <b>${money(profit)}</b></span>`) +
+    (qty > 1 ? `<span>Stock value <b>${money(price * qty)}</b></span>` : '');
+};
+window.openItemModal = (id) => {
+  editingId = id || null; photoData = null;
+  fillCategoryOptions();
+  const i = id ? items.find(x => x.id === id) : null;
+  $('item-modal-title').textContent = i ? 'edit item' : 'add item';
+  $('f-num').value = i ? i.num : nextItemNumber();
+  $('f-category').value = i ? (i.category || 'Other') : 'Wooden circle';
+  $('f-name').value = i ? i.name : '';
+  $('f-size').value = i ? (i.size || '') : '';
+  $('f-color').value = i ? (i.color || '') : '';
+  $('f-price').value = i ? i.price : '';
+  $('f-cost').value = i && i.cost !== undefined && i.cost !== null ? i.cost : '';
+  $('f-qty').value = i ? (i.qty ?? 1) : 1;
+  $('f-notes').value = i ? (i.notes || '') : '';
+  photoData = i ? (i.photo || null) : null;
+  $('photo-box').innerHTML = photoData ? `<img src="${photoData}" alt=""/>` : 'click to add a photo';
+  onCategoryChange(); updateCalc();
+  $('item-modal').classList.add('open');
+  setTimeout(() => $('f-name').focus(), 50);
+};
+window.handlePhoto = ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 640, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photoData = c.toDataURL('image/jpeg', 0.72);
+      $('photo-box').innerHTML = `<img src="${photoData}" alt=""/>`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file); ev.target.value = '';
+};
+window.saveItem = async () => {
+  const name = $('f-name').value.trim(), num = $('f-num').value.trim();
+  const price = parseFloat($('f-price').value);
+  if (!name) { toast('Add an item name'); $('f-name').focus(); return; }
+  if (!num) { toast('Add an item number'); $('f-num').focus(); return; }
+  if (isNaN(price) || price < 0) { toast('Add a price'); $('f-price').focus(); return; }
+  if (items.some(i => i.num.toLowerCase() === num.toLowerCase() && i.id !== editingId)) { toast('Item number ' + num + ' is already used'); $('f-num').focus(); return; }
+  const costV = $('f-cost').value;
+  const data = {
+    num, name, category: $('f-category').value, size: $('f-size').value.trim(), color: $('f-color').value.trim(),
+    price, cost: costV === '' ? null : parseFloat(costV), qty: Math.max(0, parseInt($('f-qty').value, 10) || 0),
+    notes: $('f-notes').value.trim(), photo: photoData || null
+  };
+  closeModal('item-modal');
+  await dbSaveItem(editingId, data);
+  toast(editingId ? 'Item updated' : 'Item added');
+};
+window.deleteItem = async id => {
+  const i = items.find(x => x.id === id); if (!i) return;
+  if (!confirm(`Delete ${i.num} — ${i.name}? Its past sales stay in the sales log.`)) return;
+  await dbDeleteItem(id); toast('Item deleted');
+};
+
+// ── Sell modal ───────────────────────────────────────────────────────────────
+window.openSell = id => {
+  const i = items.find(x => x.id === id); if (!i) return;
+  sellingId = id;
+  $('sell-name').textContent = i.num + ' — ' + i.name;
+  $('sell-sub').textContent = [i.size, i.color].filter(Boolean).join(' · ') + (i.size || i.color ? ' · ' : '') + (i.qty) + ' in stock';
+  $('s-qty').value = 1; $('s-qty').max = i.qty; $('s-discount').value = 0;
+  updateSellCalc(); $('sell-modal').classList.add('open');
+};
+window.updateSellCalc = () => {
+  const i = items.find(x => x.id === sellingId); if (!i) return;
+  const c = calc(i.price, parseInt($('s-qty').value, 10) || 0, parseFloat($('s-discount').value) || 0);
+  $('sell-calc').innerHTML = `<span>Price <b>${money(c.sub)}</b></span><span>Tax <b>${money(c.tax)}</b></span><span>Customer pays <b>${money(c.total)}</b></span>`;
+};
+window.confirmSale = async () => {
+  const i = items.find(x => x.id === sellingId); if (!i) return;
+  const qty = parseInt($('s-qty').value, 10) || 0, discount = parseFloat($('s-discount').value) || 0;
+  if (qty < 1) { toast('Quantity must be at least 1'); return; }
+  if (qty > (i.qty || 0)) { toast('Only ' + i.qty + ' in stock'); return; }
+  const c = calc(i.price, qty, discount);
+  if (discount > i.price * qty) { toast('Discount is bigger than the price'); return; }
+  const sale = { item_id: i.id, num: i.num, name: i.name, category: i.category || '', size: i.size || '', color: i.color || '',
+    qty, unit_price: Number(i.price), discount, tax: c.tax, total: c.total, tax_rate: taxRate, payment: $('s-payment').value };
+  closeModal('sell-modal');
+  await dbRecordSale(sale, i.id, qty);
+  toast(`Sold ${qty} × ${i.num} — ${money(c.total)}`);
+};
+window.undoSale = async id => {
+  const s = sales.find(x => x.id === id); if (!s) return;
+  if (!confirm(`Undo the sale of ${s.qty} × ${s.num} (${money(s.total)})? The stock goes back up.`)) return;
+  await dbUndoSale(s); toast('Sale undone');
+};
+
+// ── CSV export ───────────────────────────────────────────────────────────────
+function csvCell(v) { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function download(name, rows) {
+  const blob = new Blob([rows.map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+window.exportCSV = () => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const salesTab = $('tab-sales').classList.contains('active');
+  if (salesTab) {
+    const list = salesFilter === 'today' ? sales.filter(s => isToday(s.created_at)) : sales;
+    download(`skylane-sales-${stamp}.csv`, [['Date', 'Item #', 'Item', 'Category', 'Size', 'Color', 'Qty', 'Unit price', 'Discount', 'Tax', 'Total', 'Tax rate %', 'Paid by'],
+      ...list.map(s => [new Date(s.created_at).toLocaleString('en-US'), s.num, s.name, s.category, s.size, s.color, s.qty, s.unit_price, s.discount, s.tax, s.total, s.tax_rate, s.payment])]);
+  } else {
+    download(`skylane-inventory-${stamp}.csv`, [['Item #', 'Item', 'Category', 'Size', 'Color', 'Price', 'Tax', 'Total', 'Cost', 'Stock', 'Notes'],
+      ...items.map(i => { const c = calc(i.price, 1, 0); return [i.num, i.name, i.category, i.size, i.color, i.price, c.tax, c.total, i.cost ?? '', i.qty, i.notes]; })]);
+  }
+  toast('Exported');
+};
+
+// close modals on backdrop click / Escape
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('mousedown', e => { if (e.target === o) o.classList.remove('open'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); closeLightbox(); } });
+
+renderAll();
+startCloud();
+</script>
+</body>
+</html>
