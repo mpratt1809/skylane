@@ -329,7 +329,7 @@ const firebaseConfig = {
   appId: "1:391640319800:web:7699f961f6fd73ebb0a3cd"
 };
 const FB = "https://www.gstatic.com/firebasejs/12.10.0/";
-const CATEGORIES = ['Wooden circle', 'Canvas painting', 'Mixed media', 'Ceramic / jewelry tray', 'Print', 'Sticker', 'Clothing', 'Other'];
+const CATEGORIES = ['Wooden circle', 'Canvas painting', 'Mixed media', 'Ceramic / jewelry tray', 'Print', 'Sticker', 'Magnet', 'Coaster', 'Clothing', 'Other'];
 const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'One size', 'Youth S', 'Youth M', 'Youth L'];
 const ART_SIZES = ['2" × 2"', '3" × 3"', '4" × 4"', '5" × 7"', '8" × 10"', '11" × 14"', '16" × 20"', '24" × 36"'];
 const LOW_STOCK = 0; // every piece is 1-of-1, so no "running low" warnings
@@ -366,9 +366,22 @@ const SEED = [
   { name: 'Oracle', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095baa5/1788183949905/Oracle+2.jpg' },
   { name: 'Lumen', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095baa9/1788183949908/Lumen%2B1.jpg' },
   { name: 'Vigil', category: 'Canvas painting', size: '24" × 36"', color: 'acrylic on canvas', price: 222, qty: 1, notes: '', img: '69c53327b54a9a633095bab5/1788183949922/Vigil+3.jpg' },
+  { name: 'Lip Magnet - Pink', category: 'Magnet', size: '', color: 'pink, polymer clay', price: 7, qty: 5, notes: 'Handmade for Easton Made Market. Sold as singles.', img: null },
+  { name: 'Lip Magnet - Blue', category: 'Magnet', size: '', color: 'blue, polymer clay', price: 7, qty: 5, notes: 'Handmade for Easton Made Market. Sold as singles.', img: null },
+  { name: 'Lip Magnet - Teal', category: 'Magnet', size: '', color: 'teal, polymer clay', price: 7, qty: 5, notes: 'Handmade for Easton Made Market. Sold as singles.', img: null },
+  { name: 'Coaster Set 1 - Face (Round)', category: 'Coaster', size: 'Round, set of 4, approx. 3"–4"', color: 'cyan/orange, orange/yellow, lime/orange and blue/orange designs on dark stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #1.', img: null },
+  { name: 'Coaster Set 2 - Flower (Round)', category: 'Coaster', size: 'Round, set of 4, approx. 3"–4"', color: 'green/blue, cyan/yellow, mint/green and blue/yellow designs on dark stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #2.', img: null },
+  { name: 'Coaster Set 3 - Face (Square)', category: 'Coaster', size: 'Square, set of 4, approx. 3"–4"', color: 'red and cream designs on black-stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #3.', img: null },
+  { name: 'Coaster Set 4 - Flower (Square)', category: 'Coaster', size: 'Square, set of 4, approx. 3"–4"', color: 'pink, lime, purple and blue designs on black-stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #4.', img: null },
+  { name: 'Coaster Set 5 - Face (Round)', category: 'Coaster', size: 'Round, set of 4, approx. 3"–4"', color: 'purple, green, orange and yellow designs on dark stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #5.', img: null },
+  { name: 'Coaster Set 6 - Flower (Round)', category: 'Coaster', size: 'Round, set of 4, approx. 3"–4"', color: 'red, purple and pink designs on dark stained wood', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Instagram coaster post #6.', img: null },
+  { name: 'Wall Art - Flower Trio (Cyan, Blue & Purple)', category: 'Mixed media', size: '', color: 'three flowers in cyan, blue and purple, paint on stained wood panel', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Size TBD. Wall art panel (from Instagram sneak-peek reel).', img: null },
+  { name: 'Wall Art - Flower Trio (Pink & Green)', category: 'Mixed media', size: '', color: 'three flowers in pink, green and lime with blue outlines, paint on stained wood panel', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Size TBD. Wall art panel (from Instagram sneak-peek reel).', img: null },
+  { name: 'Wall Art - Flower Pair (Orange & Cream)', category: 'Mixed media', size: '', color: 'two flowers in orange and cream with black outlines, paint on stained wood panel', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Size TBD. Wall art panel (from Instagram sneak-peek reel).', img: null },
+  { name: 'Wall Art - Flower Quartet (Red, Pink, Orange & Yellow)', category: 'Mixed media', size: '', color: 'four flowers in red, pink, orange and yellow with purple outlines, paint on stained wood panel', price: 0, qty: 1, notes: 'PRICE TBD — set before market. Size TBD. Wall art panel (from Instagram sneak-peek reel).', img: null },
 ].map((d, k) => ({ id: 'web-' + String(k + 1).padStart(3, '0'), num: 'SKY-' + String(k + 1).padStart(3, '0'),
   name: d.name, category: d.category, size: d.size, color: d.color, price: d.price, cost: null, qty: d.qty, notes: d.notes,
-  photo: IMG + d.img + '?format=750w', created_at: 1000 + k }));
+  photo: d.img ? IMG + d.img + '?format=750w' : '', created_at: 1000 + k }));
 
 // ── State ────────────────────────────────────────────────────────────────────
 let items = [], sales = [], taxRate = DEFAULT_TAX;
@@ -510,8 +523,10 @@ async function dbImportSeed() {
   persistLocal(); renderAll(); toast('Imported ' + todo.length + ' items');
 }
 window.importSeed = () => {
-  const sold = SEED.filter(d => d.qty === 0).length;
-  if (confirm(`Import ${SEED.length} items from byskylane.com (${sold} marked sold out, the rest 1 each)? Etsy items are not included.`)) dbImportSeed();
+  const have = new Set(items.map(i => i.num.toLowerCase()));
+  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()));
+  if (!todo.length) return toast('Already imported');
+  if (confirm(`Add ${todo.length} starter item(s) not yet in your inventory (website pieces, lip magnets, coaster sets and wall art)? Existing items are not changed. Etsy items are not included.`)) dbImportSeed();
 };
 
 // ── Rendering ────────────────────────────────────────────────────────────────
