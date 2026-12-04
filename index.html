@@ -1,392 +1,147 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>skylane — studio hub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>skylane — studio hub</title>
+<link rel="icon" type="image/png" href="assets/favicon.png"/>
+<link rel="stylesheet" href="skylane.css"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; }
+  .page { max-width: 980px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 
-    :root {
-      --bg:        #2d3d38;
-      --surface:   #243530;
-      --border:    #3a4d48;
-      --text:      #f0ece4;
-      --muted:     #5a7068;
-      --faint:     #3d5048;
-      --accent:    #a0b898;
-      --accent-dim:#6a8878;
-      --font:      'Syne', sans-serif;
-      --sans:      'Inter', sans-serif;
-    }
+  /* Hero band — purple, eye + handwritten wordmark, like the website */
+  .hero {
+    background: var(--sl-purple); color: var(--sl-cream);
+    border-radius: 28px; padding: 2.75rem 1.5rem 2.25rem; text-align: center; margin-bottom: 2.25rem;
+    position: relative; overflow: hidden;
+  }
+  .hero .eye { width: 150px; height: auto; display: block; margin: 0 auto 1.1rem; }
+  .hero .wordmark-img { width: min(420px, 78%); height: auto; display: block; margin: 0 auto; }
+  .hero .tagline {
+    font-family: 'Archivo Black', sans-serif; text-transform: uppercase; letter-spacing: -0.01em;
+    font-size: 13px; color: var(--sl-silver); margin-top: 1.2rem;
+  }
+  .hero .date { font-size: 12px; color: var(--sl-mist); margin-top: .35rem; font-weight: 600; }
+  .market-pill {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 1.25rem;
+    background: var(--sl-cream); color: var(--sl-purple); border-radius: 999px; padding: 8px 18px;
+    font-weight: 700; font-size: 13px; text-decoration: none;
+  }
+  .market-pill b { font-family: 'Archivo Black', sans-serif; font-weight: 400; letter-spacing: -0.01em; }
 
-    html { scroll-behavior: smooth; }
+  .section-label { font-size: 13px !important; color: var(--sl-navy) !important; margin: 0 0 1rem; display: flex; align-items: center; gap: 12px; }
+  .section-label::after { content: ''; flex: 1; height: 2px; background: var(--border); border-radius: 2px; }
 
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
+  .widget-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-bottom: 2.5rem; }
+  .widget-grid.market { grid-template-columns: 1fr 1fr; }
 
-    .page {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 3.5rem 2rem 5rem;
-    }
+  .widget-card {
+    border: 2px solid var(--sl-navy) !important; border-radius: 22px !important; padding: 1.4rem 1.3rem 1.2rem;
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 170px;
+    text-decoration: none; color: inherit; cursor: pointer; position: relative;
+    transition: transform .15s, box-shadow .15s, background .15s;
+  }
+  .widget-card:hover { transform: translateY(-3px); box-shadow: 5px 6px 0 var(--sl-navy); background: #fff !important; }
+  .widget-card:active { transform: translateY(0); box-shadow: 2px 2px 0 var(--sl-navy); }
+  .market .widget-card { background: var(--sl-navy) !important; color: var(--sl-cream); min-height: 190px; }
+  .market .widget-card:hover { background: #20305c !important; box-shadow: 5px 6px 0 var(--sl-purple); }
+  .market .card-title { color: var(--sl-cream) !important; font-size: 28px; }
+  .market .card-desc, .market .card-num { color: var(--sl-silver) !important; }
+  .market .status-live { background: var(--sl-cream); color: var(--sl-navy); }
+  .market .card-arrow { color: var(--sl-cream) !important; }
 
-    /* ── Header ─────────────────────────────────────────────────── */
-    .header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      padding-bottom: 2rem;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 2.5rem;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
+  .card-num { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted); margin-bottom: .8rem; }
+  .card-title { font-size: 22px; color: var(--sl-navy); margin-bottom: 6px; line-height: 1.05; }
+  .card-desc { font-size: 13px; font-weight: 500; color: var(--muted); line-height: 1.5; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1.1rem; }
+  .status { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; }
+  .status-live { background: var(--green-bg); color: var(--green); }
+  .card-arrow { font-size: 22px; color: var(--sl-navy); font-weight: 700; transition: transform .15s; }
+  .widget-card:hover .card-arrow { transform: translateX(5px); }
 
-    .wordmark {
-      font-family: var(--font);
-      font-size: 56px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 0.95;
-      text-transform: lowercase;
-      color: var(--text);
-    }
+  .hub-footer { border-top: 2px solid var(--border); padding-top: 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+  .hub-footer img { height: 26px; width: auto; }
+  .footer-r { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
-    .wordmark span { color: var(--accent); }
-
-    .header-right { text-align: right; }
-
-    .header-date {
-      font-family: var(--sans);
-      font-size: 11px;
-      font-weight: 300;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    .header-sub {
-      font-family: var(--sans);
-      font-size: 9px;
-      font-weight: 300;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--faint);
-      margin-top: 3px;
-    }
-
-    /* ── Section label ───────────────────────────────────────────── */
-    .section-label {
-      font-family: var(--sans);
-      font-size: 9px;
-      font-weight: 500;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--faint);
-      margin-bottom: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .section-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    /* ── Widget grid ─────────────────────────────────────────────── */
-    .widget-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 5px;
-      margin-bottom: 3rem;
-    }
-
-    /* ── Widget card ─────────────────────────────────────────────── */
-    .widget-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 1px solid var(--border);
-      padding: 1.5rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 170px;
-      cursor: default;
-      transition: background 0.2s, border-left-color 0.2s;
-      text-decoration: none;
-      color: inherit;
-      position: relative;
-    }
-
-    .widget-card.linked {
-      cursor: pointer;
-      border-left: 3px solid var(--accent);
-    }
-
-    .widget-card.linked:hover {
-      background: #1e2e2a;
-    }
-
-    .widget-card.empty {
-      opacity: 0.45;
-    }
-
-    .card-num {
-      font-family: var(--sans);
-      font-size: 9px;
-      font-weight: 300;
-      letter-spacing: 0.12em;
-      color: var(--faint);
-      margin-bottom: 0.9rem;
-    }
-
-    .card-title {
-      font-family: var(--font);
-      font-size: 20px;
-      font-weight: 800;
-      text-transform: lowercase;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      margin-bottom: 5px;
-    }
-
-    .widget-card.empty .card-title { color: var(--muted); }
-
-    .card-desc {
-      font-family: var(--sans);
-      font-size: 11px;
-      font-weight: 300;
-      color: var(--muted);
-      line-height: 1.6;
-      letter-spacing: 0.02em;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 1.1rem;
-    }
-
-    .status {
-      font-family: var(--sans);
-      font-size: 9px;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-
-    .status-live { color: var(--accent); }
-    .status-soon { color: var(--faint); }
-
-    .card-arrow {
-      font-size: 14px;
-      color: var(--accent);
-      transition: transform 0.2s;
-      font-family: var(--sans);
-      opacity: 0;
-    }
-
-    .widget-card.linked .card-arrow { opacity: 1; }
-    .widget-card.linked:hover .card-arrow { transform: translateX(4px); }
-
-    /* ── Footer ──────────────────────────────────────────────────── */
-    .hub-footer {
-      border-top: 1px solid var(--border);
-      padding-top: 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-
-    .footer-l {
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: lowercase;
-      letter-spacing: -0.01em;
-      color: var(--faint);
-    }
-
-    .footer-l span { color: var(--accent); }
-
-    .footer-r {
-      font-family: var(--sans);
-      font-size: 9px;
-      font-weight: 300;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--faint);
-    }
-
-    /* ── Animations ──────────────────────────────────────────────── */
-    @keyframes riseIn {
-      from { opacity: 0; transform: translateY(12px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .header       { animation: riseIn 0.5s ease both; }
-    .section-label{ animation: riseIn 0.5s ease 0.12s both; }
-    .widget-grid  { animation: riseIn 0.5s ease 0.16s both; }
-    .hub-footer   { animation: riseIn 0.5s ease 0.2s both; }
-
-    /* ── Mobile ──────────────────────────────────────────────────── */
-    @media (max-width: 560px) {
-      .page { padding: 2rem 1.25rem 4rem; }
-      .wordmark { font-size: 42px; }
-      .header { flex-direction: column; align-items: flex-start; }
-      .header-right { text-align: left; }
-      .widget-grid { grid-template-columns: 1fr 1fr; }
-    }
-  </style>
+  @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .hero { animation: riseIn .5s ease both; } .widget-grid, .section-label { animation: riseIn .5s ease .12s both; }
+  @media (max-width: 560px) {
+    .hero { padding: 2rem 1rem 1.75rem; border-radius: 22px; } .hero .eye { width: 110px; }
+    .widget-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .widget-grid.market { grid-template-columns: 1fr; }
+    .widget-card { padding: 1.1rem 1rem; min-height: 150px; } .card-title { font-size: 19px; } .market .card-title { font-size: 24px; }
+  }
+</style>
 </head>
 <body>
 <div class="page">
 
-  <header class="header">
-    <div class="wordmark">sky<span>lane</span></div>
-    <div class="header-right">
-      <div class="header-date" id="today-date"></div>
-      <div class="header-sub">creative studio hub</div>
-    </div>
+  <header class="hero">
+    <img class="eye" src="assets/eye-silver.png" alt=""/>
+    <img class="wordmark-img" src="assets/wordmark-cream.png" alt="skylane"/>
+    <div class="tagline">creative studio hub</div>
+    <div class="date" id="today-date"></div>
+    <a class="market-pill" href="orders.html"><span>Easton Made Market</span> <b id="market-count">Dec 5 · 2:30 pm</b></a>
   </header>
 
-  <div class="section-label">tools & widgets</div>
-
-  <div class="widget-grid">
-
-    <div class="widget-card linked" id="card-expenses" onclick="window.open('expenses.html','_self')">
-      <div>
-        <div class="card-num">01</div>
-        <div class="card-title">expenses</div>
-        <div class="card-desc">receipt scanning, tax tracking & year-end reports</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
-    <div class="widget-card linked" id="card-tasks" onclick="window.open('tasks.html','_self')">
-      <div>
-        <div class="card-num">02</div>
-        <div class="card-title">tasks</div>
-        <div class="card-desc">project tracking & studio to-dos</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
-    <div class="widget-card linked" id="card-finance" onclick="window.open('invoices.html','_self')">
-      <div>
-        <div class="card-num">03</div>
-        <div class="card-title">invoices</div>
-        <div class="card-desc">create, send & track invoices</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
-    <div class="widget-card linked" id="card-crm" onclick="window.open('crm.html','_self')">
-      <div>
-        <div class="card-num">04</div>
-        <div class="card-title">clients</div>
-        <div class="card-desc">contacts, leads & relationships</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
-    <div class="widget-card linked" id="card-orders" onclick="window.open('orders.html','_self')">
-      <div>
-        <div class="card-num">05</div>
-        <div class="card-title">orders</div>
-        <div class="card-desc">custom orders, deposits & pickups</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
-    <div class="widget-card linked" id="card-documents" onclick="window.open('documents.html','_self')">
-      <div>
-        <div class="card-num">06</div>
-        <div class="card-title">documents</div>
-        <div class="card-desc">LLC agreements, contracts & legal templates</div>
-      </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
-    </div>
-
+  <div class="section-label">market</div>
+  <div class="widget-grid market">
     <div class="widget-card linked" id="card-inventory" onclick="window.open('inventory.html','_self')">
       <div>
-        <div class="card-num">07</div>
+        <div class="card-num">01</div>
         <div class="card-title">inventory</div>
-        <div class="card-desc">market stock, prices, tax & sales</div>
+        <div class="card-desc">stock, prices, tax &amp; the sell button</div>
       </div>
-      <div class="card-footer">
-        <span class="status status-live">● live</span>
-        <span class="card-arrow">→</span>
-      </div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
     </div>
+    <div class="widget-card linked" id="card-orders" onclick="window.open('orders.html','_self')">
+      <div>
+        <div class="card-num">02</div>
+        <div class="card-title">orders</div>
+        <div class="card-desc">custom orders, deposits &amp; pickups</div>
+      </div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
+  </div>
 
+  <div class="section-label">studio</div>
+  <div class="widget-grid">
+    <div class="widget-card linked" id="card-crm" onclick="window.open('crm.html','_self')">
+      <div><div class="card-num">03</div><div class="card-title">clients</div><div class="card-desc">contacts, leads &amp; relationships</div></div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
+    <div class="widget-card linked" id="card-finance" onclick="window.open('invoices.html','_self')">
+      <div><div class="card-num">04</div><div class="card-title">invoices</div><div class="card-desc">create, send &amp; track invoices</div></div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
+    <div class="widget-card linked" id="card-expenses" onclick="window.open('expenses.html','_self')">
+      <div><div class="card-num">05</div><div class="card-title">expenses</div><div class="card-desc">receipt scanning, tax tracking &amp; year-end reports</div></div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
+    <div class="widget-card linked" id="card-tasks" onclick="window.open('tasks.html','_self')">
+      <div><div class="card-num">06</div><div class="card-title">tasks</div><div class="card-desc">project tracking &amp; studio to-dos</div></div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
+    <div class="widget-card linked" id="card-documents" onclick="window.open('documents.html','_self')">
+      <div><div class="card-num">07</div><div class="card-title">documents</div><div class="card-desc">LLC agreements, contracts &amp; legal templates</div></div>
+      <div class="card-footer"><span class="status status-live">live</span><span class="card-arrow">→</span></div>
+    </div>
   </div>
 
   <footer class="hub-footer">
-    <div class="footer-l">sky<span>lane</span> &nbsp;·&nbsp; sky &amp; meagan &nbsp;·&nbsp; mixed creative &nbsp;·&nbsp; art &amp; design</div>
-    <div class="footer-r">byskylane.com</div>
+    <img src="assets/wordmark-navy.png" alt="skylane"/>
+    <div class="footer-r">sky &amp; meagan · byskylane.com</div>
   </footer>
-
 </div>
 
 <script>
   const d = new Date();
-  document.getElementById('today-date').textContent = d.toLocaleDateString('en-US', {
-    weekday:'long', month:'long', day:'numeric', year:'numeric'
-  });
-
-  function activateCard(id, url) {
-    const card = document.getElementById('card-' + id);
-    if (!card) return;
-    card.classList.remove('empty');
-    card.classList.add('linked');
-    const s = card.querySelector('.status');
-    if (s) { s.textContent = '● live'; s.className = 'status status-live'; }
-    const f = card.querySelector('.card-footer');
-    if (f && !f.querySelector('.card-arrow')) {
-      const a = document.createElement('span');
-      a.className = 'card-arrow'; a.textContent = '→'; f.appendChild(a);
-    }
-    card.addEventListener('click', () => window.open(url, '_self'));
-  }
-
-  // ── activate as widgets go live ───────────────────────────────
-  // activateCard('tasks',     'tasks.html');
-  // (analytics card replaced by orders)
-  // activateCard('documents', 'documents.html'); // already live above
-  // ─────────────────────────────────────────────────────────────
+  document.getElementById('today-date').textContent = d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  // market countdown (Sat Dec 5, 2026)
+  const days = Math.round((new Date(2026, 11, 5) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  document.getElementById('market-count').textContent =
+    days > 1 ? days + ' days · Dec 5, 2:30 pm' : days === 1 ? 'tomorrow · 2:30 pm' : days === 0 ? 'today · 2:30 pm' : 'Dec 5 — thank you!';
 </script>
 </body>
 </html>

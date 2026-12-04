@@ -1,0 +1,151 @@
+/* ───────────────────────────────────────────────────────────────
+   skylane shared theme — matches byskylane.com
+   Cream page · navy text · slate blues · deep-purple header band
+   Archivo Black headings · Space Grotesk body · pill buttons
+   Loaded AFTER each page's own <style>, so it overrides their colors.
+   ─────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --sl-purple: #24093a;
+  --sl-cream:  #fff5d9;
+  --sl-navy:   #182241;
+  --sl-slate:  #536c7c;
+  --sl-mist:   #7b949c;
+  --sl-silver: #c8c6c8;
+
+  --bg: #fff5d9;
+  --surface: #fffbee;
+  --surface2: #f6ebc9;
+  --surface3: #efe2bb;
+  --border: #dccfa6;
+  --border-hover: #b9a874;
+  --text: #182241;
+  --muted: #536c7c;
+  --faint: #8e9ba0;
+  --accent: #2f4a63;
+  --accent-dim: #536c7c;
+  --accent-light: #efe2bb;
+  --green: #2c7a50;  --green-bg: #dcebd6;
+  --amber: #8f6410;  --amber-bg: #f6e3a9;
+  --red: #b0412f;    --red-bg: #f5d8cf;
+  --blue: #2f4a63;   --blue-bg: #dfe6e8;
+  --radius: 14px; --radius-sm: 10px;
+  --font: 'Space Grotesk', system-ui, sans-serif;
+  --sans: 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'Space Grotesk', system-ui, sans-serif;
+  --display: 'Archivo Black', 'Space Grotesk', sans-serif;
+
+  /* tasks page */
+  --m-color: #2f6f8a; --s-color: #a8741a; --both-color: #2c7a50;
+  --done-color: #9aa9a2; --urgent: #b0412f; --warn: #a8741a; --ok: #2c7a50;
+  /* documents page */
+  --s-draft: #6b7d86; --s-review: #a8741a; --s-signed: #2c7a50; --s-required: #b0412f;
+}
+
+html { -webkit-text-size-adjust: 100%; font-synthesis: none; }
+body, input, select, textarea, button { font-family: 'Space Grotesk', system-ui, sans-serif !important; font-feature-settings: 'tnum'; }
+body { background: var(--bg) !important; color: var(--text) !important; font-weight: 500; }
+::placeholder { color: var(--faint) !important; }
+
+/* ── Display type (site headings: Archivo Black, caps) ─────────── */
+.modal-title, .tab.active, .tab, .back-link, .back-btn, .card-title, .section-label, .stat-label,
+.logo-sub, .header-sub, h1, h2, h3, .big-title {
+  font-family: 'Archivo Black', 'Space Grotesk', sans-serif !important;
+  font-weight: 400 !important; text-transform: uppercase !important; letter-spacing: -0.01em;
+}
+.stat-label, .section-label, .field label, th { letter-spacing: 0.06em !important; }
+.field label, th, .stat-label { font-family: 'Space Grotesk', sans-serif !important; font-weight: 700 !important; }
+
+/* ── Purple header band with the handwritten wordmark ──────────── */
+.header {
+  background: var(--sl-purple) !important;
+  border: none !important;
+  color: var(--sl-cream);
+  padding: 18px 22px !important;
+  border-radius: 20px !important;
+  margin-bottom: 1.75rem !important;
+  align-items: center !important;
+}
+.logo-name, .logo-mark, .wordmark span { display: none !important; }
+.logo-area::before, .wordmark::before {
+  content: ''; display: block; width: 170px; height: 38px; flex-shrink: 0;
+  background: url('assets/wordmark-cream.png') left center / contain no-repeat;
+}
+.wordmark { font-size: 0 !important; color: transparent !important; line-height: 0 !important; }
+.wordmark::before { width: 200px; height: 44px; }
+.logo-area { gap: 14px !important; align-items: center !important; }
+.logo-sub, .header-sub, .header-date {
+  color: var(--sl-silver) !important; font-size: 11px !important; margin: 0 !important; opacity: .95;
+}
+.header .btn, .header .back-link, .header .back-btn, .header a[href="index.html"], .header select {
+  background: transparent !important; color: var(--sl-cream) !important;
+  border: 1.5px solid rgba(255,245,217,.45) !important; border-radius: 999px !important;
+}
+.header .btn:hover, .header .back-link:hover, .header .back-btn:hover { background: rgba(255,245,217,.12) !important; color: var(--sl-cream) !important; }
+.header .btn-primary { background: var(--sl-cream) !important; color: var(--sl-purple) !important; border-color: var(--sl-cream) !important; }
+.header .btn-primary:hover { background: #fff !important; }
+.header .sync-label, .header .sync-label span { color: var(--sl-silver) !important; }
+.header select option { color: var(--sl-navy); background: #fff; }
+
+/* ── Buttons: pills like the website ───────────────────────────── */
+.btn, .filter-btn, .tab, .back-link, .back-btn, button.btn-sm {
+  border-radius: 999px !important;
+}
+.btn { background: var(--surface) !important; color: var(--text) !important; border: 1.5px solid var(--border-hover) !important; font-weight: 700 !important; }
+.btn:hover { background: var(--surface3) !important; }
+.btn-primary, .filter-btn.active, .toast {
+  background: var(--sl-navy) !important; color: var(--sl-cream) !important; border-color: var(--sl-navy) !important; font-weight: 700 !important;
+}
+.btn-primary:hover { background: #26335f !important; }
+.btn-sell, .btn-sell:hover { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; }
+.btn-sell:disabled { opacity: .3; }
+.btn-danger { background: transparent !important; color: var(--red) !important; border-color: transparent !important; }
+.btn-danger:hover { background: var(--red-bg) !important; }
+.filter-btn { background: var(--surface) !important; color: var(--muted) !important; border: 1.5px solid var(--border) !important; font-weight: 600; }
+.tab { color: var(--muted) !important; }
+.tab.active { color: var(--text) !important; border-bottom-color: var(--sl-navy) !important; }
+
+/* ── Cards, tables, modals ─────────────────────────────────────── */
+.stat-card, .stat-pill, .table-wrap, .modal, .widget-card, .calc-box, .card, .panel {
+  background: var(--surface) !important; border-color: var(--border) !important;
+}
+.stat-card { border-radius: 16px !important; border: 1.5px solid var(--border) !important; }
+.stat-value, .stat-num { color: var(--text) !important; font-family: 'Archivo Black', sans-serif !important; font-weight: 400 !important; letter-spacing: -0.02em; }
+.modal { border-radius: 22px !important; border: 1.5px solid var(--border-hover) !important; background: var(--bg) !important; }
+.modal-overlay, .lightbox { background: rgba(24,34,65,.62) !important; }
+.modal-header, .modal-footer { border-color: var(--border) !important; }
+.table-wrap { border-radius: 18px !important; border: 1.5px solid var(--border) !important; }
+table.data th, th { background: var(--surface2) !important; color: var(--muted) !important; }
+table.data td, td { border-color: var(--border) !important; color: var(--text); }
+tr:hover td, table.data tr:hover td { background: var(--surface2) !important; }
+tfoot td { background: var(--surface2) !important; }
+.item-name, .total-cell { color: var(--text) !important; }
+.item-sub { color: var(--muted) !important; }
+.item-num { color: var(--accent) !important; font-weight: 700; }
+.field input, .field select, .field textarea, .search-wrap input, input[type=text], input[type=number], input[type=date], input[type=email], input[type=tel], select, textarea {
+  background: #fff !important; color: var(--text) !important; border: 1.5px solid var(--border-hover) !important; border-radius: 12px !important;
+}
+.field input:focus, .field select:focus, .field textarea:focus, .search-wrap input:focus { border-color: var(--sl-navy) !important; outline: none; box-shadow: 0 0 0 3px rgba(24,34,65,.12); }
+.search-wrap input { border-radius: 999px !important; }
+.field select option { background: #fff; color: var(--text); }
+.section-divider { color: var(--muted) !important; border-color: var(--border) !important; }
+.photo-box, .thumb { background: var(--surface2) !important; border-color: var(--border-hover) !important; color: var(--muted) !important; }
+.banner { background: var(--amber-bg) !important; border-color: var(--amber) !important; color: var(--amber) !important; }
+.banner code { background: rgba(24,34,65,.1) !important; }
+.chip { background: var(--surface) !important; border-color: var(--border) !important; color: var(--muted) !important; }
+.chip b { color: var(--text) !important; }
+.tax-input-wrap input { color: var(--text) !important; border-bottom-color: var(--border-hover) !important; background: transparent !important; border-width: 0 0 1.5px 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.tax-input-wrap span { color: var(--muted) !important; }
+.pill { font-weight: 700 !important; }
+.pill-done { background: var(--surface3) !important; color: var(--muted) !important; }
+.sync-label { color: var(--muted); }
+.sync-dot.live { background: var(--green) !important; }
+.empty-state { color: var(--muted) !important; }
+a { color: var(--accent); }
+
+@media (max-width: 560px) {
+  .header { padding: 14px 16px !important; border-radius: 16px !important; }
+  .logo-area::before { width: 130px; height: 30px; }
+  .wordmark::before { width: 150px; height: 34px; }
+}
