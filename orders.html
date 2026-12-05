@@ -263,6 +263,30 @@ body.market-ui { padding-bottom: 96px; }
         <div class="field"><label>Phone number</label><input type="tel" id="o-phone" placeholder="(512) 555-0100" autocomplete="off"/></div>
         <div class="field"><label>Email</label><input type="email" id="o-email" placeholder="name@example.com" autocomplete="off"/></div>
 
+        <div class="section-divider">how it gets to them</div>
+        <div class="field full"><label>Order type</label><select id="o-ful" onchange="fulChanged()"><option value="dropoff">Drop-off (Sky delivers locally)</option><option value="shipping">Shipping (mailed to them)</option><option value="digital">Digital (emailed file, nothing to hand over)</option></select></div>
+        <div id="addr-box" style="display:contents">
+          <div class="field full"><label>Street address</label><input type="text" id="a-street" placeholder="123 Main St, Apt 4" autocomplete="off"/></div>
+          <div class="field"><label>City</label><input type="text" id="a-city" autocomplete="off"/></div>
+          <div class="field"><label>State</label><input type="text" id="a-state" maxlength="2" value="TX" style="text-transform:uppercase" oninput="zipChanged()" autocomplete="off"/></div>
+          <div class="field"><label>ZIP</label><input type="text" id="a-zip" inputmode="numeric" maxlength="5" placeholder="78744" oninput="zipChanged()" autocomplete="off"/></div>
+        </div>
+        <div id="ship-box" style="display:contents">
+          <div class="field full"><label>What's shipping</label><select id="s-mode" onchange="modeChanged()"><option value="est">Painting / print / other (USPS estimate)</option><option value="tee">Clothing: tee or crop top — flat $8</option><option value="sweater">Clothing: sweater — flat $10</option><option value="hoodie">Clothing: hoodie or jacket — flat $13</option></select></div>
+          <div id="est-wrap" style="display:contents">
+          <div class="field"><label>Packed weight</label><select id="s-weight" onchange="estShip()"></select></div>
+          <div class="field"><label>USPS zone (from Austin)</label><select id="s-zone" onchange="estShip()"></select><span class="hint" id="s-zone-hint"></span></div>
+          <div class="field full" style="flex-direction:row;gap:16px;flex-wrap:wrap;align-items:center">
+            <label style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)"><input type="checkbox" id="s-long" onchange="estShip()"/> longest side 22–30&Prime; (+$4.50)</label>
+            <label style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)"><input type="checkbox" id="s-tube" onchange="estShip()"/> tube / roll (+$4.50)</label>
+            <label style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)">packing &amp; materials $ <input type="number" id="s-pack" step="0.01" min="0" value="0" style="width:70px" oninput="estShip()"/></label>
+          </div>
+          <div class="calc-box" id="est-box"></div>
+          </div>
+          <div class="field"><label>Shipping charged to customer ($)</label><input type="number" id="o-ship" step="0.01" min="0" placeholder="0.00" oninput="updateCalc()"/><span class="hint" id="ship-hint"></span></div>
+          <div class="field"><label>Tracking number (add when shipped)</label><input type="text" id="o-track" autocomplete="off"/></div>
+        </div>
+
         <div class="section-divider">what they want</div>
         <div class="field full"><label>Description</label><textarea id="o-desc" placeholder="e.g. 8×10 print of the eye logo in navy on cream, framed"></textarea></div>
         <div class="field"><label>Size</label><input type="text" id="o-size" placeholder='e.g. 8" × 10"'/></div>
@@ -275,7 +299,7 @@ body.market-ui { padding-bottom: 96px; }
         <div class="field"><label>Agreed price ($, before tax)</label><input type="number" id="o-price" step="0.01" min="0" placeholder="0.00" oninput="updateCalc()"/></div>
         <div class="field"><label>Deposit (% of price)</label><input type="number" id="o-pct" step="1" min="0" max="100" value="50" oninput="updateCalc()"/></div>
         <div class="field"><label>Deposit paid by</label><select id="o-depmethod"><option>Venmo</option><option>Zelle</option><option>Cash</option><option>Card</option><option>Other</option></select></div>
-        <div class="field"><label>Due / pickup date</label><input type="date" id="o-due"/></div>
+        <div class="field"><label id="due-label">Due / delivery date</label><input type="date" id="o-due"/></div>
         <div class="calc-box" id="calc-box"></div>
 
         <div class="section-divider">notes</div>
@@ -302,6 +326,7 @@ body.market-ui { padding-bottom: 96px; }
     <div class="modal-body">
       <div style="margin-bottom:14px"><div class="item-name" id="pay-name"></div></div>
       <div class="form-grid">
+        <div class="field full" id="pay-track"><label>Tracking number (optional)</label><input type="text" id="p-track" autocomplete="off"/></div>
         <div class="field full"><label>Balance paid by</label><select id="p-method"><option>Venmo</option><option>Zelle</option><option>Cash</option><option>Card</option><option>Other</option></select></div>
         <div class="calc-box" id="pay-calc"></div>
       </div>
@@ -347,7 +372,46 @@ const firebaseConfig = {
 const FB = "https://www.gstatic.com/firebasejs/12.10.0/";
 const DEFAULT_TAX = 8.25;
 const STATUSES = ['new', 'in progress', 'ready', 'done'];
-const STATUS_LABEL = { 'new': 'New', 'in progress': 'In progress', 'ready': 'Ready for pickup', 'done': 'Picked up & paid' };
+const STATUS_LABEL = { 'new': 'New', 'in progress': 'In progress', 'ready': 'Ready', 'done': 'Done & paid' };
+// Wording follows the order type. Orders made before types existed have no type and keep the old pickup wording.
+const FUL = { pickup: { label: 'Pickup', ready: 'Ready for pickup', done: 'Picked up & paid', next: 'pickup & pay', at: 'at pickup', go: 'pickup' },
+  dropoff: { label: 'Drop-off', ready: 'Ready for drop-off', done: 'Delivered & paid', next: 'deliver & pay', at: 'at drop-off', go: 'drop-off' },
+  shipping: { label: 'Shipping', ready: 'Ready to ship', done: 'Shipped & paid', next: 'collect & ship', at: 'before it ships', go: 'shipping' },
+  digital: { label: 'Digital', ready: 'Ready to send', done: 'Sent & paid', next: 'send & pay', at: 'when your files are sent', go: 'delivery' } };
+const fulOf = o => FUL[o && o.fulfillment] ? o.fulfillment : 'pickup';
+const sl = o => o.status === 'ready' ? FUL[fulOf(o)].ready : o.status === 'done' ? FUL[fulOf(o)].done : STATUS_LABEL[o.status];
+const nl = o => o.status === 'ready' ? FUL[fulOf(o)].next : NEXT_LABEL[o.status];
+const cOf = o => calc(o.price, o.deposit_pct, taxRate, o.ship);
+const addrLine = o => [o.addr_street, [o.addr_city, o.addr_state].filter(Boolean).join(', '), o.addr_zip].filter(Boolean).join(' · ');
+
+// USPS Ground Advantage RETAIL prices (Notice 123, time-limited change effective Oct 4, 2026 through Jan 17, 2027).
+// Zones 1-8, in order. Edit here if USPS prices change. Nonstandard fees: +$4.50 for length over 22" (up to 30"), +$4.50 tubes/rolls.
+const RATE_ROWS = [
+  ['Up to 8 oz', [8.40, 8.55, 8.65, 8.80, 9.35, 9.50, 9.70, 10.20]],
+  ['Up to 1 lb', [10.05, 10.45, 10.70, 11.10, 11.70, 12.10, 12.70, 13.65]],
+  ['2 lb', [11.30, 12.00, 12.70, 13.50, 14.85, 15.85, 17.20, 19.80]],
+  ['3 lb', [11.80, 12.50, 13.15, 14.20, 15.70, 17.20, 19.70, 23.15]],
+  ['4 lb', [13.05, 13.55, 14.45, 15.65, 17.80, 19.70, 22.30, 25.65]],
+  ['5 lb', [13.75, 14.35, 15.35, 16.60, 18.85, 21.00, 23.80, 27.45]],
+  ['6 lb', [14.30, 14.70, 15.65, 17.15, 19.80, 22.45, 25.75, 29.75]],
+  ['7 lb', [14.80, 15.20, 16.20, 17.90, 20.85, 23.95, 27.65, 32.00]],
+  ['8 lb', [15.40, 15.65, 16.60, 18.45, 21.80, 25.50, 29.85, 34.55]],
+  ['9 lb', [15.90, 16.20, 17.05, 19.10, 22.80, 26.95, 32.15, 37.10]],
+  ['10 lb', [16.75, 17.10, 18.05, 20.20, 24.25, 28.90, 34.70, 40.85]],
+  ['12 lb', [18.70, 19.10, 19.90, 22.55, 28.15, 34.00, 41.40, 49.25]],
+  ['15 lb', [20.90, 21.00, 21.65, 24.45, 31.70, 39.50, 49.40, 60.10]],
+  ['20 lb', [24.00, 24.20, 25.70, 28.55, 37.90, 47.00, 58.25, 72.15]]];
+// Rough zone from Austin by destination ZIP prefix. Always shown as an estimate and can be overridden.
+const ZONE_BY_STATE = { TX: null, LA: 4, AR: 4, OK: 4, NM: 5, MS: 5, AL: 5, TN: 5, KY: 5, MO: 5, KS: 5, NE: 5, CO: 5, GA: 6, FL: 6, SC: 6, NC: 6, WV: 6, IL: 6, IN: 6, OH: 6, MI: 6, WI: 6, MN: 6, IA: 6, SD: 6, WY: 6, UT: 6, AZ: 6, VA: 7, MD: 7, DC: 7, DE: 7, PA: 7, NJ: 7, NY: 7, CT: 7, RI: 7, MA: 7, ND: 7, MT: 7, ID: 7, NV: 7, OR: 7, NH: 8, VT: 8, ME: 8, WA: 8, AK: 8, HI: 8, CA: 7 };
+function zoneGuess(zip, state) {
+  const z = String(zip || '').replace(/\D/g, ''); state = String(state || '').toUpperCase();
+  if (z.length < 3) return null;
+  const p = parseInt(z.slice(0, 3), 10);
+  if (state === 'TX' || (p >= 750 && p <= 799 && !state)) {
+    if (p === 786 || p === 787 || p === 733) return 1; if (p >= 780 && p <= 785 || p === 789 || p === 765 || p === 766) return 2; if (p >= 790) return 4; return 3; }
+  if (state && ZONE_BY_STATE[state] != null) { if (state === 'CA' && p >= 900 && p <= 935) return 6; return ZONE_BY_STATE[state]; }
+  return null;
+}
 const PILL = { 'new': 'pill-new', 'in progress': 'pill-prog', 'ready': 'pill-ready', 'done': 'pill-done' };
 const NEXT_LABEL = { 'new': 'start work', 'in progress': 'mark ready', 'ready': 'pickup & pay' };
 
@@ -364,13 +428,15 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('sh
 function setSync(state, label) { $('sync-dot').className = 'sync-dot ' + state; $('sync-label').textContent = label; }
 
 // Money math in whole cents. Tax is on the FULL price and collected with the final balance.
-function calc(price, pct, rate = taxRate) {
+// Shipping is added on top of the price and taxed with it (Texas taxes shipping charged on taxable items). The deposit % applies to the price only.
+function calc(price, pct, rate = taxRate, ship = 0) {
   const priceC = Math.max(0, Math.round((Number(price) || 0) * 100));
+  const shipC = Math.max(0, Math.round((Number(ship) || 0) * 100));
   const p = Math.min(100, Math.max(0, Number(pct) || 0));
   const depC = Math.round(priceC * p / 100);
-  const taxC = Math.round(priceC * (Number(rate) || 0) / 100);
-  const balC = priceC - depC + taxC;
-  return { price: priceC / 100, deposit: depC / 100, tax: taxC / 100, balance: balC / 100, total: (priceC + taxC) / 100 };
+  const taxC = Math.round((priceC + shipC) * (Number(rate) || 0) / 100);
+  const balC = priceC + shipC - depC + taxC;
+  return { price: priceC / 100, ship: shipC / 100, deposit: depC / 100, tax: taxC / 100, balance: balC / 100, total: (priceC + shipC + taxC) / 100 };
 }
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const isLate = o => o.status !== 'done' && o.due && o.due < todayStr();
@@ -415,7 +481,7 @@ async function dbDelete(id) {
 // Rendering
 function renderFilters() {
   const open = orders.filter(o => o.status !== 'done').length;
-  const opts = [['open', 'open (' + open + ')'], ['all', 'all'], ...STATUSES.map(s => [s, STATUS_LABEL[s].toLowerCase()]), ['late', 'overdue']];
+  const opts = [['open', 'open (' + open + ')'], ['all', 'all'], ...STATUSES.map(s => [s, STATUS_LABEL[s].toLowerCase()]), ['ful:digital', 'digital'], ['ful:dropoff', 'drop-off'], ['ful:shipping', 'shipping'], ['late', 'overdue']];
   $('filter-row').innerHTML = opts.map(([k, l]) => `<button class="filter-btn ${filter === k ? 'active' : ''}" onclick="setFilter('${k}')">${esc(l)}</button>`).join('');
 }
 function renderOrders() {
@@ -423,24 +489,25 @@ function renderOrders() {
   let list = orders.slice();
   if (filter === 'open') list = list.filter(o => o.status !== 'done');
   else if (filter === 'late') list = list.filter(isLate);
+  else if (filter.startsWith('ful:')) list = list.filter(o => fulOf(o) === filter.slice(4));
   else if (filter !== 'all') list = list.filter(o => o.status === filter);
-  if (q) list = list.filter(o => [o.num, o.name, o.phone, o.email, o.contact, o.desc, o.type].some(v => String(v || '').toLowerCase().includes(q)));
+  if (q) list = list.filter(o => [o.num, o.name, o.phone, o.email, o.contact, o.desc, o.type, o.addr_street, o.addr_city, o.addr_zip, o.tracking].some(v => String(v || '').toLowerCase().includes(q)));
   list.sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.due || '9999').localeCompare(String(b.due || '9999')) || a.created_at - b.created_at);
   const tb = $('ord-tbody');
   if (!list.length) { tb.innerHTML = `<tr><td colspan="9"><div class="empty-state">${orders.length ? 'No orders match.' : 'No orders yet — click “+ new order” when someone wants a custom piece.'}</div></td></tr>`; return; }
   tb.innerHTML = list.map(o => {
-    const c = o.status === 'done' ? { balance: o.balance_paid } : calc(o.price, o.deposit_pct, taxRate);
+    const c = o.status === 'done' ? { balance: o.balance_paid } : cOf(o);
     const late = isLate(o);
     return `<tr class="row-click" onclick="openDetail('${o.id}')">
       <td class="item-num">${esc(o.num)}</td>
-      <td><div class="item-name">${esc(o.name)}</div><div class="item-sub">${esc(o.phone || (o.contact && !o.email ? o.contact : ''))}</div><div class="item-sub">${esc(o.email || '')}</div></td>
+      <td><div class="item-name">${esc(o.name)}</div><div class="item-sub">${esc(o.phone || (o.contact && !o.email ? o.contact : ''))}</div><div class="item-sub">${esc(o.email || '')}</div>${o.fulfillment ? `<div class="item-sub"><span class="pill pill-prog">${esc(FUL[fulOf(o)].label)}</span> ${esc(o.fulfillment === 'digital' ? '' : [o.addr_city, o.addr_state].filter(Boolean).join(', '))}</div>` : ''}</td>
       <td><div class="item-name" style="font-weight:400">${esc((o.desc || o.type || '').slice(0, 60))}${(o.desc || '').length > 60 ? '…' : ''}</div><div class="item-sub">${esc([o.type, o.size, o.color].filter(Boolean).join(' · '))}</div></td>
       <td class="mono">${fmtDate(o.due)}${late ? ' <span class="pill pill-late">overdue</span>' : ''}</td>
       <td class="num mono">${money(o.price)}</td>
       <td class="num mono">${money(o.deposit)}</td>
       <td class="num mono total-cell">${o.status === 'done' ? '<span style="color:var(--green)">paid ' + money(c.balance) + '</span>' : money(c.balance)}</td>
-      <td><span class="pill ${PILL[o.status]}">${esc(STATUS_LABEL[o.status])}</span></td>
-      <td onclick="event.stopPropagation()"><div class="row-actions">${o.status !== 'done' ? `<button class="btn btn-sm ${o.status === 'ready' ? 'btn-sell' : ''}" onclick="advance('${o.id}')">${NEXT_LABEL[o.status]}</button>` : ''}</div></td>
+      <td><span class="pill ${PILL[o.status]}">${esc(sl(o))}</span></td>
+      <td onclick="event.stopPropagation()"><div class="row-actions">${o.status !== 'done' ? `<button class="btn btn-sm ${o.status === 'ready' ? 'btn-sell' : ''}" onclick="advance('${o.id}')">${nl(o)}</button>` : ''}</div></td>
     </tr>`;
   }).join('');
 }
@@ -450,9 +517,9 @@ function renderStats() {
   $('stat-open').textContent = open.length;
   $('stat-open-sub').textContent = late ? late + ' overdue' : 'in the pipeline';
   $('stat-dep').textContent = money(orders.reduce((a, o) => a + (o.deposit_paid === false ? 0 : Number(o.deposit) || 0), 0));
-  $('stat-bal').textContent = money(open.reduce((a, o) => a + calc(o.price, o.deposit_pct, taxRate).balance, 0));
+  $('stat-bal').textContent = money(open.reduce((a, o) => a + cOf(o).balance, 0));
   $('stat-ready').textContent = ready.length;
-  $('stat-ready-sub').textContent = ready.length ? money(ready.reduce((a, o) => a + calc(o.price, o.deposit_pct, taxRate).balance, 0)) + ' to collect' : 'nothing waiting';
+  $('stat-ready-sub').textContent = ready.length ? money(ready.reduce((a, o) => a + cOf(o).balance, 0)) + ' to collect' : 'nothing waiting';
   $('stat-done').textContent = money(done.reduce((a, o) => a + (Number(o.final_total) || 0), 0));
   $('stat-done-sub').textContent = done.length + (done.length === 1 ? ' order' : ' orders') + ', incl. tax';
   $('stat-tax').textContent = taxRate + '%';
@@ -468,10 +535,49 @@ window.openLightbox = id => { const o = orders.find(x => x.id === id); if (!o ||
 
 // New / edit
 function nextNum() { let m = 0; orders.forEach(o => { const r = /(\d+)\s*$/.exec(o.num || ''); if (r) m = Math.max(m, parseInt(r[1], 10)); }); return 'ORD-' + String(m + 1).padStart(3, '0'); }
-window.updateCalc = () => {
-  const c = calc(parseFloat($('o-price').value) || 0, parseFloat($('o-pct').value));
-  $('calc-box').innerHTML = `<span>Deposit due now <b>${money(c.deposit)}</b></span><span>Tax (${taxRate}%) <b>${money(c.tax)}</b></span><span>Balance at pickup <b>${money(c.balance)}</b></span><span>Total <b>${money(c.total)}</b></span>`;
+const FLAT = { tee: 8, sweater: 10, hoodie: 13 };
+window.modeChanged = () => {
+  const m = $('s-mode').value; $('est-wrap').style.display = m === 'est' ? 'contents' : 'none';
+  if (FLAT[m]) $('o-ship').value = FLAT[m].toFixed(2); else if (Object.values(FLAT).some(v => parseFloat($('o-ship').value) === v)) $('o-ship').value = '';
+  updateCalc();
 };
+const fulVal = () => $('o-ful').value;
+const shipVal = () => fulVal() === 'shipping' ? (parseFloat($('o-ship').value) || 0) : 0;
+window.updateCalc = () => {
+  const c = calc(parseFloat($('o-price').value) || 0, parseFloat($('o-pct').value), taxRate, shipVal());
+  const F = FUL[fulVal()] || FUL.pickup;
+  $('calc-box').innerHTML = `<span>Deposit due now <b>${money(c.deposit)}</b></span>${c.ship ? `<span>Shipping <b>${money(c.ship)}</b></span>` : ''}<span>Tax (${taxRate}%) <b>${money(c.tax)}</b></span><span>Balance ${F.at} <b>${money(c.balance)}</b></span><span>Total <b>${money(c.total)}</b></span>`;
+  const est = $('s-mode').value === 'est' ? estimate() : null; const h = $('ship-hint');
+  if (h) h.textContent = $('s-mode').value !== 'est' ? 'Flat clothing rate — change the amount if a package needs more.' : est && fulVal() === 'shipping' && c.ship && c.ship + 0.005 < est.total ? 'Under the estimate by ' + money(est.total - c.ship) + ' — you would cover the difference.' : '';
+};
+function estimate() {
+  const row = RATE_ROWS[$('s-weight').selectedIndex]; const zone = parseInt($('s-zone').value, 10);
+  if (!row || !zone) return null;
+  const base = row[1][zone - 1]; const sur = ($('s-long').checked ? 4.5 : 0) + ($('s-tube').checked ? 4.5 : 0); const pack = parseFloat($('s-pack').value) || 0;
+  return { base, sur, pack, total: Math.round((base + sur + pack) * 100) / 100, zone, label: row[0] };
+}
+window.estShip = () => {
+  const e = estimate();
+  $('est-box').innerHTML = e ? `<span>USPS Ground Advantage retail, ${esc(e.label)}, zone ${e.zone} <b>${money(e.base)}</b></span>${e.sur ? `<span>Size/shape fee <b>${money(e.sur)}</b></span>` : ''}${e.pack ? `<span>Packing <b>${money(e.pack)}</b></span>` : ''}<span>Estimate <b>${money(e.total)}</b></span><button type="button" class="btn btn-sm" onclick="useEst()">use estimate</button><a class="btn btn-sm" href="https://postcalc.usps.com/" target="_blank" rel="noopener">check on usps.com</a><span style="width:100%;font-size:11px">Estimate only. Weigh the packed box and confirm the price at the post office or on usps.com. Rates are the temporary USPS prices that run through Jan 17, 2027.</span>`
+    : '<span>Pick a weight and zone to see an estimate (enter the ZIP above to auto-pick the zone).</span>';
+  updateCalc();
+};
+window.useEst = () => { const e = estimate(); if (!e) return; $('o-ship').value = Math.ceil(e.total * 100 - 1e-6) / 100; updateCalc(); toast('Shipping set to ' + money(e.total)); };
+window.zipChanged = () => {
+  const g = zoneGuess($('a-zip').value, $('a-state').value);
+  const sel = $('s-zone'); if (g) sel.value = String(g);
+  $('s-zone-hint').textContent = g ? 'Auto-picked from the ZIP — change it if the post office says otherwise.' : 'Could not guess the zone — pick one (1 = Austin area, 8 = far coast).';
+  estShip();
+};
+window.fulChanged = () => {
+  const f = fulVal(); $('addr-box').style.display = f === 'digital' ? 'none' : 'contents'; $('ship-box').style.display = f === 'shipping' ? 'contents' : 'none';
+  $('due-label').textContent = f === 'digital' ? 'Send-by date' : f === 'shipping' ? 'Ship-by date' : f === 'dropoff' ? 'Drop-off date' : 'Due / pickup date';
+  updateCalc();
+};
+(function initShipUI() {
+  $('s-weight').innerHTML = RATE_ROWS.map((r, i) => `<option value="${i}">${r[0]}</option>`).join(''); $('s-weight').value = '1';
+  $('s-zone').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(z => `<option value="${z}">Zone ${z}</option>`).join(''); $('s-zone').value = '4';
+})();
 window.openOrderModal = id => {
   editingId = id || null; const o = id ? orders.find(x => x.id === id) : null;
   $('order-modal-title').textContent = o ? 'edit order' : 'new order';
@@ -484,6 +590,16 @@ window.openOrderModal = id => {
   $('o-price').value = o ? o.price : ''; $('o-pct').value = o ? o.deposit_pct : 50;
   $('o-depmethod').value = o ? (o.deposit_method || 'Venmo') : 'Venmo'; $('o-due').value = o ? (o.due || '') : '';
   $('o-notes').value = o ? (o.notes || '') : '';
+  const ex = $('o-ful').querySelector('option[value="pickup"]'); if (ex) ex.remove();
+  if (o && !o.fulfillment) $('o-ful').insertAdjacentHTML('beforeend', '<option value="pickup">Pickup (older order)</option>');
+  $('o-ful').value = o ? fulOf(o) : 'dropoff';
+  $('a-street').value = o ? (o.addr_street || '') : ''; $('a-city').value = o ? (o.addr_city || '') : ''; $('a-state').value = o ? (o.addr_state || 'TX') : 'TX'; $('a-zip').value = o ? (o.addr_zip || '') : '';
+  $('o-ship').value = o && o.ship ? o.ship : ''; $('o-track').value = o ? (o.tracking || '') : '';
+  if (o && o.ship_weight != null) $('s-weight').value = String(o.ship_weight); else $('s-weight').value = '1';
+  $('s-long').checked = !!(o && o.ship_long); $('s-tube').checked = !!(o && o.ship_tube); $('s-pack').value = o && o.ship_pack ? o.ship_pack : 0;
+  if (o && o.ship_zone) $('s-zone').value = String(o.ship_zone);
+  $('s-mode').value = (o && o.ship_mode) || 'est'; $('est-wrap').style.display = $('s-mode').value === 'est' ? 'contents' : 'none';
+  fulChanged(); if (!(o && o.ship_zone)) zipChanged(); else estShip();
   photoData = o ? (o.photo || null) : null;
   $('photo-box').innerHTML = photoData ? `<img src="${photoData}" alt=""/>` : 'click to add a photo';
   updateCalc(); closeModal('detail-modal'); $('order-modal').classList.add('open'); setTimeout(() => $('o-name').focus(), 50);
@@ -505,13 +621,26 @@ window.saveOrder = async () => {
   if (!$('o-desc').value.trim()) { toast('Describe what they want'); $('o-desc').focus(); return; }
   if (isNaN(price) || price <= 0) { toast('Add the agreed price'); $('o-price').focus(); return; }
   if (isNaN(pct) || pct < 0 || pct > 100) { toast('Deposit must be 0–100%'); $('o-pct').focus(); return; }
+  const ful = fulVal();
+  if (ful !== 'digital' && ful !== 'pickup') {
+    if (!$('a-street').value.trim()) { toast('Add the street address'); $('a-street').focus(); return; }
+    if (!$('a-city').value.trim()) { toast('Add the city'); $('a-city').focus(); return; }
+    if (!/^\d{5}$/.test($('a-zip').value.trim())) { toast('Add a 5-digit ZIP'); $('a-zip').focus(); return; }
+  }
+  if (ful === 'shipping' && ($('o-ship').value === '' || parseFloat($('o-ship').value) < 0)) { toast('Add the shipping charge (0 if free)'); $('o-ship').focus(); return; }
   if (!num) { toast('Add an order number'); return; }
   if (orders.some(o => o.num.toLowerCase() === num.toLowerCase() && o.id !== editingId)) { toast(num + ' is already used'); return; }
-  const c = calc(price, pct); const old = editingId ? orders.find(o => o.id === editingId) : null;
+  const ship = ful === 'shipping' ? Math.round((parseFloat($('o-ship').value) || 0) * 100) / 100 : 0;
+  const c = calc(price, pct, taxRate, ship); const old = editingId ? orders.find(o => o.id === editingId) : null;
   const data = { num, type: $('o-type').value, name, phone, email, contact: phone + ' · ' + email, desc: $('o-desc').value.trim(), size: $('o-size').value.trim(), color: $('o-color').value.trim(),
     price, deposit_pct: pct, deposit: c.deposit, deposit_method: $('o-depmethod').value, deposit_paid: true, due: $('o-due').value || '', notes: $('o-notes').value.trim(), photo: photoData || null,
+    fulfillment: ful, ship, ship_mode: ful === 'shipping' ? $('s-mode').value : null, tracking: ful === 'shipping' ? $('o-track').value.trim() : '',
+    ship_weight: ful === 'shipping' ? $('s-weight').selectedIndex : null, ship_zone: ful === 'shipping' ? parseInt($('s-zone').value, 10) : null,
+    ship_long: ful === 'shipping' && $('s-long').checked, ship_tube: ful === 'shipping' && $('s-tube').checked, ship_pack: ful === 'shipping' ? (parseFloat($('s-pack').value) || 0) : 0,
+    addr_street: ful === 'digital' ? '' : $('a-street').value.trim(), addr_city: ful === 'digital' ? '' : $('a-city').value.trim(),
+    addr_state: ful === 'digital' ? '' : $('a-state').value.trim().toUpperCase(), addr_zip: ful === 'digital' ? '' : $('a-zip').value.trim(),
     status: old ? old.status : 'new' };
-  if (old && old.status === 'done') { data.final_total = Math.round((c.price + (old.tax_charged || 0)) * 100) / 100; data.balance_paid = Math.round((c.price - c.deposit + (old.tax_charged || 0)) * 100) / 100; }
+  if (old && old.status === 'done') { const c2 = calc(price, pct, old.tax_rate ?? taxRate, ship); data.tax_charged = c2.tax; data.final_total = c2.total; data.balance_paid = c2.balance; }
   closeModal('order-modal'); await dbSave(editingId, data);
   toast(editingId ? 'Order updated' : 'Order saved — deposit due ' + money(c.deposit));
 };
@@ -519,12 +648,15 @@ window.saveOrder = async () => {
 // Detail
 window.openDetail = id => {
   const o = orders.find(x => x.id === id); if (!o) return; detailId = id;
-  const c = calc(o.price, o.deposit_pct, taxRate);
+  const c = cOf(o); const F = FUL[fulOf(o)];
   $('detail-title').textContent = o.num + ' — ' + o.name;
   $('detail-body').innerHTML = `
     ${o.photo ? `<div class="photo-box" style="height:140px;cursor:zoom-in" onclick="openLightbox('${o.id}')"><img src="${o.photo}" alt=""/></div>` : ''}
-    <div style="margin-bottom:14px"><span class="pill ${PILL[o.status]}">${esc(STATUS_LABEL[o.status])}</span>${isLate(o) ? ' <span class="pill pill-late">overdue</span>' : ''}</div>
+    <div style="margin-bottom:14px"><span class="pill ${PILL[o.status]}">${esc(sl(o))}</span> <span class="pill pill-prog">${esc(F.label)}</span>${isLate(o) ? ' <span class="pill pill-late">overdue</span>' : ''}</div>
     <div class="detail-grid">
+      ${o.fulfillment && o.fulfillment !== 'digital' ? `<div class="full"><b>${o.fulfillment === 'shipping' ? 'Ship to' : 'Drop off at'}</b><span>${esc(o.addr_street || '')}<br>${esc([o.addr_city, o.addr_state].filter(Boolean).join(', '))} ${esc(o.addr_zip || '')}</span></div>` : ''}
+      ${o.fulfillment === 'digital' ? `<div class="full"><b>Send files to</b><span>${esc(o.email || '—')}</span></div>` : ''}
+      ${o.fulfillment === 'shipping' ? `<div><b>Shipping charged</b><span>${money(o.ship)}</span></div><div><b>Tracking</b><span>${esc(o.tracking || '—')}</span></div>` : ''}
       <div class="full"><b>Order</b><span>${esc(o.desc)}</span></div>
       <div><b>Type</b><span>${esc(o.type)}</span></div><div><b>Size / color</b><span>${esc([o.size, o.color].filter(Boolean).join(' · ') || '—')}</span></div>
       <div><b>Phone</b><span>${esc(o.phone || (o.email ? '—' : o.contact) || '—')}</span></div><div><b>Email</b><span>${esc(o.email || '—')}</span></div><div><b>Due</b><span>${fmtDate(o.due)}</span></div>
@@ -532,16 +664,16 @@ window.openDetail = id => {
       <div><b>Deposit (${o.deposit_pct}%)</b><span>${money(o.deposit)} · ${esc(o.deposit_method || '')}</span></div>
       ${o.status === 'done'
         ? `<div><b>Tax charged</b><span>${money(o.tax_charged)} (${o.tax_rate}%)</span></div><div><b>Balance paid</b><span>${money(o.balance_paid)} · ${esc(o.balance_method || '')}</span></div>`
-        : `<div><b>Tax at pickup (${taxRate}%)</b><span>${money(c.tax)}</span></div><div><b>Balance at pickup</b><span>${money(c.balance)}</span></div>`}
+        : `<div><b>Tax ${F.at} (${taxRate}%)</b><span>${money(c.tax)}</span></div><div><b>Balance ${F.at}</b><span>${money(c.balance)}</span></div>`}
       ${o.notes ? `<div class="full"><b>Notes</b><span>${esc(o.notes)}</span></div>` : ''}
     </div>`;
-  const next = o.status !== 'done' ? `<button class="btn ${o.status === 'ready' ? 'btn-sell' : 'btn-primary'}" onclick="advance('${o.id}')">${NEXT_LABEL[o.status]}</button>` : '';
+  const next = o.status !== 'done' ? `<button class="btn ${o.status === 'ready' ? 'btn-sell' : 'btn-primary'}" onclick="advance('${o.id}')">${nl(o)}</button>` : '';
   $('detail-footer').innerHTML = `<button class="btn btn-danger" onclick="deleteOrder('${o.id}')">delete</button><button class="btn" onclick="showCustomer('${o.id}')">customer view</button><button class="btn" onclick="copyReceipt('${o.id}')">copy receipt text</button><button class="btn" onclick="openOrderModal('${o.id}')">edit</button>${next}`;
   $('detail-modal').classList.add('open');
 };
 window.copyReceipt = id => {
-  const o = orders.find(x => x.id === id); if (!o) return; const c = calc(o.price, o.deposit_pct, taxRate);
-  const t = `SKYLANE custom order ${o.num}\n${o.desc}${o.size ? '\nSize: ' + o.size : ''}${o.color ? '\nColors: ' + o.color : ''}\nPrice: ${money(o.price)}\nDeposit paid: ${money(o.deposit)} (${o.deposit_pct}%)\nBalance at pickup: ${money(c.balance)} (includes ${money(c.tax)} sales tax)${o.due ? '\nTarget date: ' + fmtDate(o.due) : ''}\nThank you! — byskylane.com`;
+  const o = orders.find(x => x.id === id); if (!o) return; const c = cOf(o); const F = FUL[fulOf(o)];
+  const t = `SKYLANE custom order ${o.num} (${F.label.toLowerCase()})\n${o.desc}${o.size ? '\nSize: ' + o.size : ''}${o.color ? '\nColors: ' + o.color : ''}\nPrice: ${money(o.price)}${c.ship ? '\nShipping: ' + money(c.ship) : ''}\nDeposit paid: ${money(o.deposit)} (${o.deposit_pct}%)\nBalance ${F.at}: ${money(c.balance)} (includes ${money(c.tax)} sales tax)${o.due ? '\nTarget date: ' + fmtDate(o.due) : ''}\nThank you! — byskylane.com`;
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Receipt copied — paste into a text'), () => toast('Could not copy'));
 };
 window.deleteOrder = async id => {
@@ -554,18 +686,19 @@ window.deleteOrder = async id => {
 window.advance = async id => {
   const o = orders.find(x => x.id === id); if (!o) return;
   if (o.status === 'ready') { openPay(id); return; }
-  const next = STATUSES[STATUSES.indexOf(o.status) + 1]; await dbSave(id, { status: next }); toast(o.num + ' → ' + STATUS_LABEL[next]);
+  const next = STATUSES[STATUSES.indexOf(o.status) + 1]; await dbSave(id, { status: next }); toast(o.num + ' → ' + (next === 'ready' ? FUL[fulOf(o)].ready : STATUS_LABEL[next]));
 };
 function openPay(id) {
-  const o = orders.find(x => x.id === id); if (!o) return; payingId = id; const c = calc(o.price, o.deposit_pct, taxRate);
+  const o = orders.find(x => x.id === id); if (!o) return; payingId = id; const c = cOf(o);
   $('pay-name').textContent = o.num + ' — ' + o.name;
-  $('pay-calc').innerHTML = `<span>Price <b>${money(o.price)}</b></span><span>Deposit paid <b>−${money(o.deposit)}</b></span><span>Tax (${taxRate}%) <b>${money(c.tax)}</b></span><span>Collect now <b>${money(c.balance)}</b></span>`;
+  $('pay-track').style.display = fulOf(o) === 'shipping' ? '' : 'none'; $('p-track').value = o.tracking || '';
+  $('pay-calc').innerHTML = `<span>Price <b>${money(o.price)}</b></span>${c.ship ? `<span>Shipping <b>${money(c.ship)}</b></span>` : ''}<span>Deposit paid <b>−${money(o.deposit)}</b></span><span>Tax (${taxRate}%) <b>${money(c.tax)}</b></span><span>Collect now <b>${money(c.balance)}</b></span>`;
   closeModal('detail-modal'); $('pay-modal').classList.add('open');
 }
 window.confirmPickup = async () => {
-  const o = orders.find(x => x.id === payingId); if (!o) return; const c = calc(o.price, o.deposit_pct, taxRate);
+  const o = orders.find(x => x.id === payingId); if (!o) return; const c = cOf(o);
   closeModal('pay-modal');
-  await dbSave(o.id, { status: 'done', tax_charged: c.tax, tax_rate: taxRate, balance_paid: c.balance, balance_method: $('p-method').value, final_total: c.total, completed_at: ts() });
+  await dbSave(o.id, { tracking: fulOf(o) === 'shipping' ? $('p-track').value.trim() : (o.tracking || ''), status: 'done', tax_charged: c.tax, tax_rate: taxRate, balance_paid: c.balance, balance_method: $('p-method').value, final_total: c.total, completed_at: ts() });
   toast(o.num + ' complete — collected ' + money(c.balance));
 };
 
@@ -575,17 +708,18 @@ function custHTML(o, c) {
   return `<h2>Your custom order</h2><div class="cust-sub">${esc(o.name || '')}${o.num ? ' · ' + esc(o.num) : ''}</div>
     <div class="cust-item">${esc(o.desc || '')}<small>${esc([o.type, o.size, o.color].filter(Boolean).join(' · '))}</small></div>
     <div class="cust-row"><span>Price</span><span>${money(c.price)}</span></div>
-    <div class="cust-row"><span>Sales tax (${taxRate}%) — paid at pickup</span><span>${money(c.tax)}</span></div>
+    ${c.ship ? `<div class="cust-row"><span>Shipping</span><span>${money(c.ship)}</span></div>` : ''}
+    <div class="cust-row"><span>Sales tax (${taxRate}%) — paid ${FUL[fulOf(o)].at}</span><span>${money(c.tax)}</span></div>
     <div class="cust-row"><span>Total</span><span>${money(c.total)}</span></div>
     <div class="cust-deposit"><small>Deposit due today (${o.deposit_pct}%)</small><div class="big">${money(c.deposit)}</div></div>
-    <div class="cust-row"><span>Balance at pickup</span><span>${money(c.balance)}</span></div>
+    <div class="cust-row"><span>Balance ${FUL[fulOf(o)].at}</span><span>${money(c.balance)}</span></div>
     ${o.due ? `<div class="cust-row"><span>Target date</span><span>${fmtDate(o.due)}</span></div>` : ''}
-    <p class="cust-note" style="margin-top:16px">Your deposit holds your spot and covers materials. The balance and sales tax are due when you pick up your piece. Thank you for supporting Sky!</p>`;
+    <p class="cust-note" style="margin-top:16px">Your deposit holds your spot and covers materials. The balance${c.ship ? ', shipping' : ''} and sales tax are due ${FUL[fulOf(o)].at}. Thank you for supporting Sky!</p>`;
 }
 window.closeCust = () => { $('cust').classList.remove('open'); $('qr-modal').classList.remove('open'); };
 window.showCustomer = id => {
   const o = orders.find(x => x.id === id); if (!o) return;
-  $('cust-body').innerHTML = custHTML(o, calc(o.price, o.deposit_pct));
+  $('cust-body').innerHTML = custHTML(o, calc(o.price, o.deposit_pct, taxRate, o.ship));
   $('cust-actions').innerHTML = `<button class="q-primary" onclick="closeCust()">done</button><button onclick="$('qr-modal').classList.add('open')">pay qr</button>`;
   closeModal('detail-modal'); $('cust').classList.add('open'); $('cust').scrollTop = 0;
 };
@@ -593,8 +727,8 @@ window.showCustomerFromForm = () => {
   const price = parseFloat($('o-price').value), pct = parseFloat($('o-pct').value);
   if (isNaN(price) || price <= 0) { toast('Add the agreed price first'); $('o-price').focus(); return; }
   if (isNaN(pct) || pct < 0 || pct > 100) { toast('Deposit must be 0–100%'); return; }
-  const o = { name: $('o-name').value.trim(), num: $('o-num').value.trim(), desc: $('o-desc').value.trim() || '(describe the piece)', type: $('o-type').value, size: $('o-size').value.trim(), color: $('o-color').value.trim(), due: $('o-due').value, deposit_pct: pct };
-  $('cust-body').innerHTML = custHTML(o, calc(price, pct));
+  const o = { name: $('o-name').value.trim(), num: $('o-num').value.trim(), desc: $('o-desc').value.trim() || '(describe the piece)', type: $('o-type').value, size: $('o-size').value.trim(), color: $('o-color').value.trim(), due: $('o-due').value, deposit_pct: pct, fulfillment: fulVal() };
+  $('cust-body').innerHTML = custHTML(o, calc(price, pct, taxRate, shipVal()));
   $('cust-actions').innerHTML = `<button onclick="closeCust()">back to edit</button><button onclick="$('qr-modal').classList.add('open')">pay qr</button><button class="q-primary" onclick="closeCust();saveOrder()">deposit received · save</button>`;
   $('cust').classList.add('open'); $('cust').scrollTop = 0;
 };
@@ -602,9 +736,9 @@ window.showCustomerFromForm = () => {
 // CSV
 const cc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 window.exportCSV = () => {
-  const rows = [['Order #', 'Status', 'Customer', 'Phone', 'Email', 'Type', 'Description', 'Size', 'Colors', 'Due', 'Price', 'Deposit %', 'Deposit', 'Deposit paid by', 'Tax', 'Balance', 'Balance paid by', 'Total', 'Notes'],
-    ...orders.map(o => { const c = calc(o.price, o.deposit_pct, taxRate); const d = o.status === 'done';
-      return [o.num, STATUS_LABEL[o.status], o.name, o.phone || (o.email ? '' : o.contact), o.email, o.type, o.desc, o.size, o.color, o.due, o.price, o.deposit_pct, o.deposit, o.deposit_method, d ? o.tax_charged : c.tax, d ? o.balance_paid : c.balance, o.balance_method || '', d ? o.final_total : c.total, o.notes]; })];
+  const rows = [['Order #', 'Status', 'Customer', 'Phone', 'Email', 'Type', 'Description', 'Size', 'Colors', 'Order type', 'Address', 'Tracking', 'Due', 'Price', 'Shipping', 'Deposit %', 'Deposit', 'Deposit paid by', 'Tax', 'Balance', 'Balance paid by', 'Total', 'Notes'],
+    ...orders.map(o => { const c = cOf(o); const d = o.status === 'done';
+      return [o.num, sl(o), o.name, o.phone || (o.email ? '' : o.contact), o.email, o.type, o.desc, o.size, o.color, FUL[fulOf(o)].label, o.fulfillment === 'digital' ? '' : addrLine(o), o.tracking || '', o.due, o.price, o.ship || 0, o.deposit_pct, o.deposit, o.deposit_method, d ? o.tax_charged : c.tax, d ? o.balance_paid : c.balance, o.balance_method || '', d ? o.final_total : c.total, o.notes]; })];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(cc).join(',')).join('\n')], { type: 'text/csv' }));
   a.download = 'skylane-orders-' + todayStr() + '.csv'; a.click(); URL.revokeObjectURL(a.href); toast('Exported');
 };
