@@ -156,6 +156,7 @@ tfoot td { font-weight: 500; color: var(--text); background: var(--bg); }
 </style>
 <link rel="icon" type="image/png" href="assets/favicon.png"/>
 <link rel="stylesheet" href="skylane.css"/>
+<script type="module" src="hub-auth.js"></script>
 </head>
 <body>
 <div class="page">
@@ -448,6 +449,7 @@ function goLocal(reason) {
 
 async function startCloud() {
   try {
+    await window.HubAuth.ready;   // signed in on the hub? (see hub-auth.js)
     const app = await import(FB + 'firebase-app.js');
     fs = await import(FB + 'firebase-firestore.js');
     db = fs.getFirestore(app.initializeApp(firebaseConfig));

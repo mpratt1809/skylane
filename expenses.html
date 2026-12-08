@@ -214,6 +214,7 @@
 </style>
 <link rel="icon" type="image/png" href="assets/favicon.png"/>
 <link rel="stylesheet" href="skylane.css"/>
+<script type="module" src="hub-auth.js"></script>
 </head>
 <body>
 <div class="page">
@@ -567,6 +568,7 @@ const firebaseConfig = {
 };
 const WORKER_URL = "https://skylane-api.mpratt1809.workers.dev";
 
+await (window.HubAuth ? window.HubAuth.ready : null);   // wait for the hub sign-in (hub-auth.js)
 const fbApp = initializeApp(firebaseConfig);
 const db    = getFirestore(fbApp);
 

@@ -207,6 +207,7 @@ body.market-ui { padding-bottom: 96px; }
 </style>
 <link rel="icon" type="image/png" href="assets/favicon.png"/>
 <link rel="stylesheet" href="skylane.css"/>
+<script type="module" src="hub-auth.js"></script>
 </head>
 <body class="market-ui">
 <div class="page">
@@ -381,7 +382,8 @@ const FUL = { pickup: { label: 'Pickup', ready: 'Ready for pickup', done: 'Picke
 const fulOf = o => FUL[o && o.fulfillment] ? o.fulfillment : 'pickup';
 const sl = o => o.status === 'ready' ? FUL[fulOf(o)].ready : o.status === 'done' ? FUL[fulOf(o)].done : STATUS_LABEL[o.status];
 const nl = o => o.status === 'ready' ? FUL[fulOf(o)].next : NEXT_LABEL[o.status];
-const cOf = o => calc(o.price, o.deposit_pct, taxRate, o.ship);
+// Orders that came in already paid in full (from the request site) owe nothing more at the end.
+const cOf = o => { const c = calc(o.price, o.deposit_pct, o.paid_full && o.tax_rate != null ? o.tax_rate : taxRate, o.ship); if (o.paid_full) { c.deposit = c.total; c.balance = 0; } return c; };
 const addrLine = o => [o.addr_street, [o.addr_city, o.addr_state].filter(Boolean).join(', '), o.addr_zip].filter(Boolean).join(' · ');
 
 // USPS Ground Advantage RETAIL prices (Notice 123, time-limited change effective Oct 4, 2026 through Jan 17, 2027).
@@ -454,6 +456,7 @@ function goLocal(reason) {
 }
 async function startCloud() {
   try {
+    await window.HubAuth.ready;   // signed in on the hub? (see hub-auth.js)
     const app = await import(FB + 'firebase-app.js'); fs = await import(FB + 'firebase-firestore.js');
     db = fs.getFirestore(app.initializeApp(firebaseConfig));
   } catch (e) { return goLocal(e); }
@@ -633,14 +636,15 @@ window.saveOrder = async () => {
   const ship = ful === 'shipping' ? Math.round((parseFloat($('o-ship').value) || 0) * 100) / 100 : 0;
   const c = calc(price, pct, taxRate, ship); const old = editingId ? orders.find(o => o.id === editingId) : null;
   const data = { num, type: $('o-type').value, name, phone, email, contact: phone + ' · ' + email, desc: $('o-desc').value.trim(), size: $('o-size').value.trim(), color: $('o-color').value.trim(),
-    price, deposit_pct: pct, deposit: c.deposit, deposit_method: $('o-depmethod').value, deposit_paid: true, due: $('o-due').value || '', notes: $('o-notes').value.trim(), photo: photoData || null,
+    price, deposit_pct: pct, deposit: (old && old.paid_full) ? calc(price, pct, old.tax_rate ?? taxRate, ship).total : c.deposit, deposit_method: $('o-depmethod').value, deposit_paid: true, due: $('o-due').value || '', notes: $('o-notes').value.trim(), photo: photoData || null,
     fulfillment: ful, ship, ship_mode: ful === 'shipping' ? $('s-mode').value : null, tracking: ful === 'shipping' ? $('o-track').value.trim() : '',
     ship_weight: ful === 'shipping' ? $('s-weight').selectedIndex : null, ship_zone: ful === 'shipping' ? parseInt($('s-zone').value, 10) : null,
     ship_long: ful === 'shipping' && $('s-long').checked, ship_tube: ful === 'shipping' && $('s-tube').checked, ship_pack: ful === 'shipping' ? (parseFloat($('s-pack').value) || 0) : 0,
     addr_street: ful === 'digital' ? '' : $('a-street').value.trim(), addr_city: ful === 'digital' ? '' : $('a-city').value.trim(),
     addr_state: ful === 'digital' ? '' : $('a-state').value.trim().toUpperCase(), addr_zip: ful === 'digital' ? '' : $('a-zip').value.trim(),
     status: old ? old.status : 'new' };
-  if (old && old.status === 'done') { const c2 = calc(price, pct, old.tax_rate ?? taxRate, ship); data.tax_charged = c2.tax; data.final_total = c2.total; data.balance_paid = c2.balance; }
+  if (old && old.paid_full) { data.paid_full = true; data.tax_rate = old.tax_rate ?? taxRate; }
+  if (old && old.status === 'done') { const c2 = calc(price, pct, old.tax_rate ?? taxRate, ship); data.tax_charged = c2.tax; data.final_total = c2.total; data.balance_paid = old.paid_full ? 0 : c2.balance; }
   closeModal('order-modal'); await dbSave(editingId, data);
   toast(editingId ? 'Order updated' : 'Order saved — deposit due ' + money(c.deposit));
 };
