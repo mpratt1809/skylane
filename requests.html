@@ -249,7 +249,7 @@ const NEXT = { quoted: ['paid', 'payment received', 'green'], deposit_paid: ['st
 async function openDetail(id) {
   const r = items.find(x => x.id === id); if (!r) return; openId = id;
   const q = r.quote_price != null, canQuote = r.status === 'new' || r.status === 'quoted';
-  const defPrice = q ? numOr(r.quote_price) : (r.kind === 'clothing' ? TEE_PRICE : ''), defShip = q ? numOr(r.quote_ship, 0) : (r.fulfillment === 'digital' ? 0 : r.fulfillment === 'dropoff' ? '' : r.kind === 'clothing' ? TEE_SHIP : '');
+  const defPrice = q ? numOr(r.quote_price) : (r.kind === 'clothing' ? TEE_PRICE * (Number(r.tee_count) || 1) : ''), defShip = q ? numOr(r.quote_ship, 0) : (r.fulfillment === 'digital' ? 0 : r.fulfillment === 'dropoff' ? '' : r.kind === 'clothing' ? TEE_SHIP : '');
   const defPct = q ? numOr(r.quote_pct, DEFAULT_PCT) : DEFAULT_PCT;
   const addr = r.fulfillment !== 'digital' ? esc(r.addr_street) + '<br>' + esc([r.addr_city, r.addr_state].filter(Boolean).join(', ')) + ' ' + esc(r.addr_zip || '') : '';
   const tags = [r.tag_ig && 'Instagram @' + esc(r.tag_ig), r.tag_tt && 'TikTok @' + esc(r.tag_tt)].filter(Boolean).join(' · ');
