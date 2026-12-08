@@ -83,7 +83,6 @@
     <img class="wordmark-img" src="assets/wordmark-cream.png" alt="skylane"/>
     <div class="tagline">creative studio hub</div>
     <div class="date" id="today-date"></div>
-    <a class="market-pill" href="orders.html"><span>Easton Made Market</span> <b id="market-count">Dec 5 · 2:30 pm</b></a>
   </header>
 
   <div class="section-label">market</div>
@@ -143,10 +142,6 @@
 <script>
   const d = new Date();
   document.getElementById('today-date').textContent = d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
-  // market countdown (Sat Dec 5, 2026)
-  const days = Math.round((new Date(2026, 11, 5) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-  document.getElementById('market-count').textContent =
-    days > 1 ? days + ' days · Dec 5, 2:30 pm' : days === 1 ? 'tomorrow · 2:30 pm' : days === 0 ? 'today · 2:30 pm' : 'Dec 5 — thank you!';
 </script>
 </body>
 </html>
