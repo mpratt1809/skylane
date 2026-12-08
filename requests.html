@@ -108,10 +108,10 @@ const DEFAULT_TAX = 8.25, DEFAULT_PCT = 50;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const KIND = { print: 'Custom print', painting: 'Custom painting', clothing: 'Cropped bloom tee', other: 'Something else' };
+const KIND = { print: 'Custom digital print', painting: 'Custom painting', clothing: 'Bloom tee', other: 'Something else' };
 const HUBTYPE = { print: 'Custom print', painting: 'Custom painting', clothing: 'Other custom item', other: 'Other custom item' };
-const FUL = { dropoff: 'Local drop-off', shipping: 'Shipping', digital: 'Digital' };
-const WHEN = { dropoff: 'when it’s dropped off', shipping: 'before it ships', digital: 'before the files are sent' };
+const FUL = { dropoff: 'Artist delivery', shipping: 'Shipping', digital: 'Digital' };
+const WHEN = { dropoff: 'when Sky delivers it', shipping: 'before it ships', digital: 'before the files are sent' };
 // Same math as the public site: tax on price + video + shipping; paid in full at or under FULL_PAY_MAX, else a deposit % of price + video.
 function calc(price, pct, rate, ship, video, full) {
   const priceC = Math.max(0, Math.round((Number(price) || 0) * 100)), vidC = Math.max(0, Math.round((Number(video) || 0) * 100)), shipC = Math.max(0, Math.round((Number(ship) || 0) * 100));
@@ -178,7 +178,7 @@ function listen() {
 // What each step says. `kind` follows the request through its life.
 function emailFor(r, kind) {
   const first = (r.name || '').split(' ')[0] || 'there', f = r.fulfillment, q = r.quote_price != null ? qOf(r) : null;
-  const lines = q ? ['Price ' + money(q.price) + (q.video ? ' + process video ' + money(q.video) : '') + (q.ship ? ' + shipping ' + money(q.ship) : '') + ' + sales tax ' + money(q.tax), 'Total ' + money(q.total)] : [];
+  const lines = q ? ['Price ' + money(q.price) + (q.video ? ' + process video ' + money(q.video) : '') + (q.ship ? (r.fulfillment === 'dropoff' ? ' + artist delivery ' : ' + shipping ') + money(q.ship) : '') + ' + sales tax ' + money(q.tax), 'Total ' + money(q.total)] : [];
   const pay = !q ? '' : q.full ? 'To get started, pay ' + money(q.due) + ' (paid in full, nothing more later).' : 'To get started, send the deposit of ' + money(q.due) + '. The balance of ' + money(q.balance) + ' is due ' + WHEN[f] + '.';
   const bal = q && q.balance > 0 ? '\n\nThe remaining balance of ' + money(q.balance) + ' is due ' + WHEN[f] + '.' : '';
   const M = {
@@ -189,7 +189,7 @@ function emailFor(r, kind) {
     progress: { subject: 'Sky started your piece — ' + r.ref, headline: 'Your piece is in the works', button: 'Track my request',
       message: 'Hi ' + first + ',\n\nGood news — Sky has started on your piece (' + r.ref + ').' + (r.quote_due ? ' Her target date is ' + r.quote_due + '.' : '') + ' We’ll email you the moment it’s ready.' },
     ready: { subject: (f === 'shipping' ? 'Your piece has shipped — ' : 'Your piece is ready — ') + r.ref, headline: f === 'shipping' ? 'Your piece has shipped!' : 'Your piece is ready!', button: 'Track my request',
-      message: 'Hi ' + first + ',\n\n' + (f === 'shipping' ? 'Your piece (' + r.ref + ') is on its way.' + (r.tracking ? '\nTracking: ' + r.tracking : '') : f === 'digital' ? 'Your files (' + r.ref + ') are ready — Sky is sending them to this email address.' : 'Your piece (' + r.ref + ') is ready! Sky will message you to set up your drop-off.') + bal },
+      message: 'Hi ' + first + ',\n\n' + (f === 'shipping' ? 'Your piece (' + r.ref + ') is on its way.' + (r.tracking ? '\nTracking: ' + r.tracking : '') : f === 'digital' ? 'Your files (' + r.ref + ') are ready — Sky is sending them to this email address.' : 'Your piece (' + r.ref + ') is ready! Sky will message you to set up your delivery.') + bal },
     done: { subject: 'All done — thank you! ' + r.ref, headline: 'Thank you!', button: 'View my request',
       message: 'Hi ' + first + ',\n\nThanks so much for supporting byskylane. We hope you love your piece! If you post it, tag @byskylane — Sky would love to see it.' }
   };
@@ -237,7 +237,7 @@ document.addEventListener('click', e => {
 function addSamples() {
   const now = Date.now(), mk = (o) => ({ id: 'demo' + Math.random().toString(36).slice(2, 8), photo_count: 0, status: 'new', created_ms: now - Math.random() * 8e7, ...o });
   items = [...items,
-    mk({ ref: 'REQ-K7M2', kind: 'clothing', name: 'Jordan Lee', email: 'jordan@example.com', phone: '5125550101', fulfillment: 'shipping', addr_street: '12 Oak St', addr_city: 'Dallas', addr_state: 'TX', addr_zip: '75201', desc: 'Cropped bloom tee (Comfort Colors 3023CL) — Cluster, Orchid, size M\nPlacement on the left shoulder please.', size: 'M', colors: 'Orchid', tee: { style: 'cluster', style_name: 'Cluster', color: 'Orchid', size: 'M' }, video: true, tag_ig: 'jordan.lee' }),
+    mk({ ref: 'REQ-K7M2', kind: 'clothing', name: 'Jordan Lee', email: 'jordan@example.com', phone: '5125550101', fulfillment: 'shipping', addr_street: '12 Oak St', addr_city: 'Dallas', addr_state: 'TX', addr_zip: '75201', desc: 'Bloom tee (Goodfellow Every Wear, 100% cotton) — Cluster, Old Rose, backup Oatmeal, size M, cropped by hand (no hem)', size: 'M', colors: 'Old Rose (backup: Oatmeal)', tee: { style: 'cluster', style_name: 'Cluster', color: 'Old Rose', color2: 'Oatmeal', size: 'M', cropped: true }, video: true, tag_ig: 'jordan.lee' }),
     mk({ ref: 'REQ-P4Q9', kind: 'painting', name: 'Casey Morgan', email: 'casey@example.com', phone: '5125550102', fulfillment: 'dropoff', addr_street: '400 Congress Ave', addr_city: 'Austin', addr_state: 'TX', addr_zip: '78701', desc: 'A portrait of our golden retriever, Biscuit, in soft blues. A gift for my partner.', size: '16x20', colors: 'blue, cream', budget: 'around $600', due: '2027-01-20' }),
     mk({ ref: 'REQ-X3T8', kind: 'print', name: 'Riley Tran', email: 'riley@example.com', phone: '5125550103', fulfillment: 'digital', desc: 'Digital print of the eye mark in navy on cream, 8x10.', status: 'quoted', quote_price: 40, quote_video: 0, quote_ship: 0, quote_pct: 100, quote_full: true, quote_rate: 8.25, claimed_at: now - 3e6, claimed_method: 'Venmo' })
   ]; demoSave(); render();
@@ -249,7 +249,7 @@ const NEXT = { quoted: ['paid', 'payment received', 'green'], deposit_paid: ['st
 async function openDetail(id) {
   const r = items.find(x => x.id === id); if (!r) return; openId = id;
   const q = r.quote_price != null, canQuote = r.status === 'new' || r.status === 'quoted';
-  const defPrice = q ? numOr(r.quote_price) : (r.kind === 'clothing' ? TEE_PRICE : ''), defShip = q ? numOr(r.quote_ship, 0) : (r.fulfillment !== 'shipping' ? 0 : r.kind === 'clothing' ? TEE_SHIP : '');
+  const defPrice = q ? numOr(r.quote_price) : (r.kind === 'clothing' ? TEE_PRICE : ''), defShip = q ? numOr(r.quote_ship, 0) : (r.fulfillment === 'digital' ? 0 : r.fulfillment === 'dropoff' ? '' : r.kind === 'clothing' ? TEE_SHIP : '');
   const defPct = q ? numOr(r.quote_pct, DEFAULT_PCT) : DEFAULT_PCT;
   const addr = r.fulfillment !== 'digital' ? esc(r.addr_street) + '<br>' + esc([r.addr_city, r.addr_state].filter(Boolean).join(', ')) + ' ' + esc(r.addr_zip || '') : '';
   const tags = [r.tag_ig && 'Instagram @' + esc(r.tag_ig), r.tag_tt && 'TikTok @' + esc(r.tag_tt)].filter(Boolean).join(' · ');
@@ -264,7 +264,7 @@ async function openDetail(id) {
     <div class="photos" id="ph"></div>
     ${r.claimed_at && r.status === 'quoted' ? `<div class="banner" style="background:var(--green-bg);color:var(--green)">Customer says they sent payment by ${esc(r.claimed_method || '')}. Check Venmo/Zelle for ${esc(r.ref)}.</div>` : ''}
     ${canQuote ? `<div class="box"><h3>${q ? 'quote' : 'write the quote'}</h3>
-      <div class="row3"><div class="field"><label>price $</label><input id="q-price" type="number" step="0.01" min="0" value="${defPrice}"></div><div class="field"><label>shipping $</label><input id="q-ship" type="number" step="0.01" min="0" value="${defShip}" ${r.fulfillment !== 'shipping' ? 'disabled' : ''}></div><div class="field"><label>deposit % (over ${money(FULL_PAY_MAX)})</label><input id="q-pct" type="number" min="0" max="100" value="${defPct}"></div></div>
+      <div class="row3"><div class="field"><label>price $</label><input id="q-price" type="number" step="0.01" min="0" value="${defPrice}"></div><div class="field"><label>${r.fulfillment === 'dropoff' ? 'artist delivery $ (by area)' : 'shipping $'}</label><input id="q-ship" type="number" step="0.01" min="0" value="${defShip}" ${r.fulfillment === 'digital' ? 'disabled' : ''}></div><div class="field"><label>deposit % (over ${money(FULL_PAY_MAX)})</label><input id="q-pct" type="number" min="0" max="100" value="${defPct}"></div></div>
       <div class="small" id="q-hint" style="margin:-4px 0 10px"></div>
       ${r.video ? `<div class="small" style="margin:-2px 0 10px">The ${money(VIDEO_FEE)} process video is added automatically.</div>` : ''}
       <div class="field"><label>target date (optional)</label><input id="q-due" type="date" value="${esc(r.quote_due || r.due || '')}"></div>
@@ -286,7 +286,7 @@ async function openDetail(id) {
   $('ov').classList.add('open');
   const upd = () => { const c = calcQ(r), el = $('q-calc'), pct = $('q-pct'), hint = $('q-hint');
     if (c && pct) { pct.disabled = c.full; hint.textContent = c.full ? 'Paid in full when the customer accepts (quotes up to ' + money(FULL_PAY_MAX) + ').' : 'Over ' + money(FULL_PAY_MAX) + ': the deposit % applies; the balance is due ' + WHEN[r.fulfillment] + '.'; }
-    if (el) el.innerHTML = c ? `<div><span>Price</span><b>${money(c.price)}</b></div>${c.video ? `<div><span>Process video</span><b>${money(c.video)}</b></div>` : ''}${c.ship ? `<div><span>Shipping</span><b>${money(c.ship)}</b></div>` : ''}<div><span>Tax (${taxRate}%)</span><b>${money(c.tax)}</b></div><div class="big"><span>Total</span><b>${money(c.total)}</b></div><div><span>${c.full ? 'Due now (paid in full)' : 'Deposit now'}</span><b>${money(c.due)}</b></div>${c.balance > 0 ? `<div><span>Balance later</span><b>${money(c.balance)}</b></div>` : ''}` : '<div>Enter a price to see the totals.</div>'; wireMsg(r); };
+    if (el) el.innerHTML = c ? `<div><span>Price</span><b>${money(c.price)}</b></div>${c.video ? `<div><span>Process video</span><b>${money(c.video)}</b></div>` : ''}${c.ship ? `<div><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><b>${money(c.ship)}</b></div>` : ''}<div><span>Tax (${taxRate}%)</span><b>${money(c.tax)}</b></div><div class="big"><span>Total</span><b>${money(c.total)}</b></div><div><span>${c.full ? 'Due now (paid in full)' : 'Deposit now'}</span><b>${money(c.due)}</b></div>${c.balance > 0 ? `<div><span>Balance later</span><b>${money(c.balance)}</b></div>` : ''}` : '<div>Enter a price to see the totals.</div>'; wireMsg(r); };
   ['q-price', 'q-ship', 'q-pct'].forEach(i => { const el = $(i); if (el) el.oninput = upd; }); upd(); wireMsg(r);
   const eo = $('emailon'); if (eo) eo.onchange = () => { emailOn = eo.checked; };
   const fs = $('fixstatus'); if (fs) fs.onchange = async () => { try { await update(r.id, { status: fs.value }); toast('Status set to ' + (PILL[fs.value] || [fs.value])[0]); openDetail(r.id); } catch (err) { toast('That didn’t save — ' + (err.code || err.message)); } };
@@ -295,16 +295,16 @@ async function openDetail(id) {
 function refreshOpen() { /* keep the modal fresh when the customer pays or claims; skipped while Sky is typing */ const r = items.find(x => x.id === openId); if (r && !document.activeElement.closest('#modal')) openDetail(openId); }
 function calcQ(r) {
   const p = parseFloat(($('q-price') || {}).value); if (isNaN(p) || p <= 0) return null;
-  const s = r.fulfillment === 'shipping' ? (parseFloat(($('q-ship') || {}).value) || 0) : 0, pct = parseFloat(($('q-pct') || {}).value);
+  const s = r.fulfillment !== 'digital' ? (parseFloat(($('q-ship') || {}).value) || 0) : 0, pct = parseFloat(($('q-pct') || {}).value);
   return calc(p, isNaN(pct) ? DEFAULT_PCT : pct, taxRate, s, r.video ? VIDEO_FEE : 0, p <= FULL_PAY_MAX);
 }
 function quoteSummary(r) {
   const c = qOf(r);
-  return `<div class="box"><h3>quoted</h3><div class="calc"><div><span>Price</span><b>${money(c.price)}</b></div>${c.video ? `<div><span>Process video</span><b>${money(c.video)}</b></div>` : ''}${c.ship ? `<div><span>Shipping</span><b>${money(c.ship)}</b></div>` : ''}<div><span>Tax</span><b>${money(c.tax)}</b></div><div class="big"><span>Total</span><b>${money(c.total)}</b></div><div><span>${c.full ? 'Paid in full' : 'Deposit (' + numOr(r.quote_pct, 0) + '%)'}</span><b>${money(c.due)}</b></div>${c.balance > 0 ? `<div><span>Balance</span><b>${money(c.balance)}</b></div>` : ''}</div></div>`;
+  return `<div class="box"><h3>quoted</h3><div class="calc"><div><span>Price</span><b>${money(c.price)}</b></div>${c.video ? `<div><span>Process video</span><b>${money(c.video)}</b></div>` : ''}${c.ship ? `<div><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><b>${money(c.ship)}</b></div>` : ''}<div><span>Tax</span><b>${money(c.tax)}</b></div><div class="big"><span>Total</span><b>${money(c.total)}</b></div><div><span>${c.full ? 'Paid in full' : 'Deposit (' + numOr(r.quote_pct, 0) + '%)'}</span><b>${money(c.due)}</b></div>${c.balance > 0 ? `<div><span>Balance</span><b>${money(c.balance)}</b></div>` : ''}</div></div>`;
 }
 function wireMsg(r) {
   const m = $('mailto'); if (!m) return;
-  const live = r.status === 'new' && calcQ(r) ? { ...r, status: 'quoted', quote_price: parseFloat($('q-price').value), quote_video: r.video ? VIDEO_FEE : 0, quote_ship: r.fulfillment === 'shipping' ? (parseFloat($('q-ship').value) || 0) : 0, quote_pct: parseFloat($('q-pct').value) || DEFAULT_PCT, quote_rate: taxRate } : r;
+  const live = r.status === 'new' && calcQ(r) ? { ...r, status: 'quoted', quote_price: parseFloat($('q-price').value), quote_video: r.video ? VIDEO_FEE : 0, quote_ship: r.fulfillment !== 'digital' ? (parseFloat($('q-ship').value) || 0) : 0, quote_pct: parseFloat($('q-pct').value) || DEFAULT_PCT, quote_rate: taxRate } : r;
   const k = kindOfStatus(live.status), e = k ? emailFor(live, k) : null;
   m.href = 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(e ? e.subject : 'Your byskylane request ' + r.ref) + '&body=' + encodeURIComponent(message(live));
 }
@@ -362,7 +362,7 @@ async function convert(r) {
   const notes = ['From request ' + r.ref, r.video ? 'Process video requested (+' + money(c.video) + ' included in price)' + (tagTxt ? ' — tag ' + tagTxt : ' — do not tag') : '', r.quote_note || ''].filter(Boolean).join(' — ');
   const order = { num, type: HUBTYPE[r.kind] || 'Other custom item', name: r.name, phone: r.phone, email: r.email, contact: r.phone + ' · ' + r.email, desc: r.desc, size: r.size || '', color: r.colors || '',
     price: c.price + c.video, deposit_pct: c.full ? 100 : numOr(r.quote_pct, DEFAULT_PCT), deposit: c.due, deposit_method: r.deposit_method || 'Venmo', deposit_paid: true, due: r.quote_due || r.due || '', notes,
-    photo, fulfillment: ful, ship: ful === 'shipping' ? c.ship : 0, ship_mode: ful === 'shipping' ? (tee ? 'tee' : 'est') : null, tracking: r.tracking || '', ship_weight: null, ship_zone: null, ship_long: false, ship_tube: false, ship_pack: 0,
+    photo, fulfillment: ful, ship: ful !== 'digital' ? c.ship : 0, ship_mode: ful === 'shipping' ? (tee ? 'tee' : 'est') : null, tracking: r.tracking || '', ship_weight: null, ship_zone: null, ship_long: false, ship_tube: false, ship_pack: 0,
     addr_street: ful === 'digital' ? '' : (r.addr_street || ''), addr_city: ful === 'digital' ? '' : (r.addr_city || ''), addr_state: ful === 'digital' ? '' : (r.addr_state || ''), addr_zip: ful === 'digital' ? '' : (r.addr_zip || ''), status: 'new', created_at: Date.now() };
   if (c.full) { order.paid_full = true; order.tax_rate = numOr(r.quote_rate, taxRate); }
   let orderId;
