@@ -320,19 +320,32 @@ body.market-ui { padding-bottom: 96px; }
   </div>
 </div>
 
+<!-- Ready for delivery: the date goes to the customer -->
+<div class="modal-overlay" id="ready-modal">
+  <div class="modal narrow">
+    <div class="modal-header"><div class="modal-title">ready for delivery</div><button class="modal-close" onclick="closeModal('ready-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div style="margin-bottom:14px"><div class="item-name" id="rd-name"></div></div>
+      <div class="form-grid"><div class="field full"><label>Date you plan to deliver it</label><input type="date" id="rd-date"/></div>
+        <div class="calc-box" id="rd-note">The customer is emailed this date.</div></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('ready-modal')">cancel</button><button class="btn btn-sell" onclick="confirmReady()">mark ready &amp; notify</button></div>
+  </div>
+</div>
+
 <!-- Pickup / final payment -->
 <div class="modal-overlay" id="pay-modal">
   <div class="modal narrow">
-    <div class="modal-header"><div class="modal-title">picked up &amp; paid</div><button class="modal-close" onclick="closeModal('pay-modal')">&times;</button></div>
+    <div class="modal-header"><div class="modal-title" id="pay-title">picked up &amp; paid</div><button class="modal-close" onclick="closeModal('pay-modal')">&times;</button></div>
     <div class="modal-body">
       <div style="margin-bottom:14px"><div class="item-name" id="pay-name"></div></div>
       <div class="form-grid">
-        <div class="field full" id="pay-track"><label>Tracking number (optional)</label><input type="text" id="p-track" autocomplete="off"/></div>
+        <div class="field full" id="pay-track"><label>Tracking number</label><input type="text" id="p-track" autocomplete="off"/></div>
         <div class="field full"><label>Balance paid by</label><select id="p-method"><option>Venmo</option><option>Zelle</option><option>Cash</option><option>Card</option><option>Other</option></select></div>
         <div class="calc-box" id="pay-calc"></div>
       </div>
     </div>
-    <div class="modal-footer"><button class="btn" onclick="closeModal('pay-modal')">cancel</button><button class="btn btn-sell" onclick="confirmPickup()">collect &amp; complete</button></div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('pay-modal')">cancel</button><button class="btn btn-sell" id="pay-go" onclick="confirmPickup()">collect &amp; complete</button></div>
   </div>
 </div>
 
@@ -372,16 +385,18 @@ const firebaseConfig = {
 };
 const FB = "https://www.gstatic.com/firebasejs/12.10.0/";
 const DEFAULT_TAX = 8.25;
-const STATUSES = ['new', 'in progress', 'ready', 'done'];
-const STATUS_LABEL = { 'new': 'New', 'in progress': 'In progress', 'ready': 'Ready', 'done': 'Done & paid' };
+const STATUSES = ['new', 'in progress', 'ready', 'shipped', 'done'];
+const STATUS_LABEL = { 'new': 'Not started', 'in progress': 'In progress', 'ready': 'Ready', 'shipped': 'Shipped', 'done': 'Delivered' };
+// Balance is already collected once an order has shipped (it is collected right before shipping).
+const settled = o => o.status === 'done' || o.status === 'shipped';
 // Wording follows the order type. Orders made before types existed have no type and keep the old pickup wording.
 const FUL = { pickup: { label: 'Pickup', ready: 'Ready for pickup', done: 'Picked up & paid', next: 'pickup & pay', at: 'at pickup', go: 'pickup' },
-  dropoff: { label: 'Drop-off', ready: 'Ready for drop-off', done: 'Delivered & paid', next: 'deliver & pay', at: 'at drop-off', go: 'drop-off' },
-  shipping: { label: 'Shipping', ready: 'Ready to ship', done: 'Shipped & paid', next: 'collect & ship', at: 'before it ships', go: 'shipping' },
-  digital: { label: 'Digital', ready: 'Ready to send', done: 'Sent & paid', next: 'send & pay', at: 'when your files are sent', go: 'delivery' } };
+  dropoff: { label: 'Drop-off', ready: 'Ready for delivery', done: 'Delivered', next: 'deliver & pay', at: 'at drop-off', go: 'drop-off' },
+  shipping: { label: 'Shipping', ready: 'Ready for shipment', done: 'Delivered', next: 'collect & ship', at: 'before it ships', go: 'shipping' },
+  digital: { label: 'Digital', ready: 'Ready for delivery', done: 'Delivered', next: 'send & pay', at: 'when your files are sent', go: 'delivery' } };
 const fulOf = o => FUL[o && o.fulfillment] ? o.fulfillment : 'pickup';
 const sl = o => o.status === 'ready' ? FUL[fulOf(o)].ready : o.status === 'done' ? FUL[fulOf(o)].done : STATUS_LABEL[o.status];
-const nl = o => o.status === 'ready' ? FUL[fulOf(o)].next : NEXT_LABEL[o.status];
+const nl = o => o.status === 'ready' ? FUL[fulOf(o)].next : o.status === 'in progress' ? 'mark ' + FUL[fulOf(o)].ready.toLowerCase() : NEXT_LABEL[o.status];
 // Orders that came in already paid in full (from the request site) owe nothing more at the end.
 const cOf = o => { const c = calc(o.price, o.deposit_pct, o.paid_full && o.tax_rate != null ? o.tax_rate : taxRate, o.ship); if (o.paid_full) { c.deposit = c.total; c.balance = 0; } return c; };
 const addrLine = o => [o.addr_street, [o.addr_city, o.addr_state].filter(Boolean).join(', '), o.addr_zip].filter(Boolean).join(' · ');
@@ -414,11 +429,11 @@ function zoneGuess(zip, state) {
   if (state && ZONE_BY_STATE[state] != null) { if (state === 'CA' && p >= 900 && p <= 935) return 6; return ZONE_BY_STATE[state]; }
   return null;
 }
-const PILL = { 'new': 'pill-new', 'in progress': 'pill-prog', 'ready': 'pill-ready', 'done': 'pill-done' };
-const NEXT_LABEL = { 'new': 'start work', 'in progress': 'mark ready', 'ready': 'pickup & pay' };
+const PILL = { 'new': 'pill-new', 'in progress': 'pill-prog', 'ready': 'pill-ready', 'shipped': 'pill-ready', 'done': 'pill-done' };
+const NEXT_LABEL = { 'new': 'start work', 'in progress': 'mark ready', 'ready': 'pickup & pay', 'shipped': 'mark delivered' };
 
 let orders = [], taxRate = DEFAULT_TAX, mode = 'loading', db = null, fs = null;
-let filter = 'open', editingId = null, photoData = null, payingId = null, detailId = null;
+let filter = 'open', editingId = null, photoData = null, payingId = null, readyingId = null, detailId = null;
 const LS = { orders: 'skylane_orders', tax: 'skylane_inv_tax' };
 
 const $ = id => document.getElementById(id);
@@ -499,7 +514,7 @@ function renderOrders() {
   const tb = $('ord-tbody');
   if (!list.length) { tb.innerHTML = `<tr><td colspan="9"><div class="empty-state">${orders.length ? 'No orders match.' : 'No orders yet — click “+ new order” when someone wants a custom piece.'}</div></td></tr>`; return; }
   tb.innerHTML = list.map(o => {
-    const c = o.status === 'done' ? { balance: o.balance_paid } : cOf(o);
+    const c = settled(o) ? { balance: o.balance_paid } : cOf(o);
     const late = isLate(o);
     return `<tr class="row-click" onclick="openDetail('${o.id}')">
       <td class="item-num">${esc(o.num)}</td>
@@ -508,19 +523,19 @@ function renderOrders() {
       <td class="mono">${fmtDate(o.due)}${late ? ' <span class="pill pill-late">overdue</span>' : ''}</td>
       <td class="num mono">${money(o.price)}</td>
       <td class="num mono">${money(o.deposit)}</td>
-      <td class="num mono total-cell">${o.status === 'done' ? '<span style="color:var(--green)">paid ' + money(c.balance) + '</span>' : money(c.balance)}</td>
+      <td class="num mono total-cell">${settled(o) ? '<span style="color:var(--green)">paid ' + money(c.balance) + '</span>' : money(c.balance)}</td>
       <td><span class="pill ${PILL[o.status]}">${esc(sl(o))}</span></td>
       <td onclick="event.stopPropagation()"><div class="row-actions">${o.status !== 'done' ? `<button class="btn btn-sm ${o.status === 'ready' ? 'btn-sell' : ''}" onclick="advance('${o.id}')">${nl(o)}</button>` : ''}</div></td>
     </tr>`;
   }).join('');
 }
 function renderStats() {
-  const open = orders.filter(o => o.status !== 'done'), done = orders.filter(o => o.status === 'done'), ready = orders.filter(o => o.status === 'ready');
+  const open = orders.filter(o => o.status !== 'done'), done = orders.filter(o => o.status === 'done'), ready = orders.filter(o => o.status === 'ready' || o.status === 'shipped');
   const late = open.filter(isLate).length;
   $('stat-open').textContent = open.length;
   $('stat-open-sub').textContent = late ? late + ' overdue' : 'in the pipeline';
   $('stat-dep').textContent = money(orders.reduce((a, o) => a + (o.deposit_paid === false ? 0 : Number(o.deposit) || 0), 0));
-  $('stat-bal').textContent = money(open.reduce((a, o) => a + cOf(o).balance, 0));
+  $('stat-bal').textContent = money(open.reduce((a, o) => a + (settled(o) ? 0 : cOf(o).balance), 0));
   $('stat-ready').textContent = ready.length;
   $('stat-ready-sub').textContent = ready.length ? money(ready.reduce((a, o) => a + cOf(o).balance, 0)) + ' to collect' : 'nothing waiting';
   $('stat-done').textContent = money(done.reduce((a, o) => a + (Number(o.final_total) || 0), 0));
@@ -644,7 +659,7 @@ window.saveOrder = async () => {
     addr_state: ful === 'digital' ? '' : $('a-state').value.trim().toUpperCase(), addr_zip: ful === 'digital' ? '' : $('a-zip').value.trim(),
     status: old ? old.status : 'new' };
   if (old && old.paid_full) { data.paid_full = true; data.tax_rate = old.tax_rate ?? taxRate; }
-  if (old && old.status === 'done') { const c2 = calc(price, pct, old.tax_rate ?? taxRate, ship); data.tax_charged = c2.tax; data.final_total = c2.total; data.balance_paid = old.paid_full ? 0 : c2.balance; }
+  if (old && settled(old)) { const c2 = calc(price, pct, old.tax_rate ?? taxRate, ship); data.tax_charged = c2.tax; data.final_total = c2.total; data.balance_paid = old.paid_full ? 0 : c2.balance; }
   closeModal('order-modal'); await dbSave(editingId, data);
   toast(editingId ? 'Order updated' : 'Order saved — deposit due ' + money(c.deposit));
 };
@@ -660,13 +675,14 @@ window.openDetail = id => {
     <div class="detail-grid">
       ${o.fulfillment && o.fulfillment !== 'digital' ? `<div class="full"><b>${o.fulfillment === 'shipping' ? 'Ship to' : 'Drop off at'}</b><span>${esc(o.addr_street || '')}<br>${esc([o.addr_city, o.addr_state].filter(Boolean).join(', '))} ${esc(o.addr_zip || '')}</span></div>` : ''}
       ${o.fulfillment === 'digital' ? `<div class="full"><b>Send files to</b><span>${esc(o.email || '—')}</span></div>` : ''}
+      ${o.fulfillment === 'dropoff' && o.deliver_date ? `<div><b>Delivery planned</b><span>${fmtDate(o.deliver_date)}</span></div>` : ''}
       ${o.fulfillment === 'shipping' ? `<div><b>Shipping charged</b><span>${money(o.ship)}</span></div><div><b>Tracking</b><span>${esc(o.tracking || '—')}</span></div>` : ''}
       <div class="full"><b>Order</b><span>${esc(o.desc)}</span></div>
       <div><b>Type</b><span>${esc(o.type)}</span></div><div><b>Size / color</b><span>${esc([o.size, o.color].filter(Boolean).join(' · ') || '—')}</span></div>
       <div><b>Phone</b><span>${esc(o.phone || (o.email ? '—' : o.contact) || '—')}</span></div><div><b>Email</b><span>${esc(o.email || '—')}</span></div><div><b>Due</b><span>${fmtDate(o.due)}</span></div>
       <div><b>Agreed price</b><span>${money(o.price)}</span></div>
       <div><b>Deposit (${o.deposit_pct}%)</b><span>${money(o.deposit)} · ${esc(o.deposit_method || '')}</span></div>
-      ${o.status === 'done'
+      ${settled(o)
         ? `<div><b>Tax charged</b><span>${money(o.tax_charged)} (${o.tax_rate}%)</span></div><div><b>Balance paid</b><span>${money(o.balance_paid)} · ${esc(o.balance_method || '')}</span></div>`
         : `<div><b>Tax ${F.at} (${taxRate}%)</b><span>${money(c.tax)}</span></div><div><b>Balance ${F.at}</b><span>${money(c.balance)}</span></div>`}
       ${o.notes ? `<div class="full"><b>Notes</b><span>${esc(o.notes)}</span></div>` : ''}
@@ -686,25 +702,95 @@ window.deleteOrder = async id => {
   closeModal('detail-modal'); detailId = null; await dbDelete(id); toast('Order deleted');
 };
 
-// Advance status
+// Advance status. Every step also updates the matching request and emails the customer when it should (see syncRequest).
+async function setStatus(o, status, extra = {}, mail = null) {
+  await dbSave(o.id, { status, ...extra });
+  const n = { ...o, ...extra, status }; toast(o.num + ' → ' + sl(n));
+  await syncRequest(n, mail);
+}
 window.advance = async id => {
   const o = orders.find(x => x.id === id); if (!o) return;
+  if (o.status === 'new') return setStatus(o, 'in progress');
+  if (o.status === 'in progress') { if (fulOf(o) === 'dropoff') return openReady(id); return setStatus(o, 'ready', { ready_at: ts() }); }
   if (o.status === 'ready') { openPay(id); return; }
-  const next = STATUSES[STATUSES.indexOf(o.status) + 1]; await dbSave(id, { status: next }); toast(o.num + ' → ' + (next === 'ready' ? FUL[fulOf(o)].ready : STATUS_LABEL[next]));
+  if (o.status === 'shipped') return setStatus(o, 'done', { completed_at: ts() });
+};
+function openReady(id) {
+  const o = orders.find(x => x.id === id); if (!o) return; readyingId = id;
+  $('rd-name').textContent = o.num + ' — ' + o.name; $('rd-date').value = o.deliver_date || o.due || '';
+  closeModal('detail-modal'); $('ready-modal').classList.add('open');
+}
+window.confirmReady = async () => {
+  const o = orders.find(x => x.id === readyingId); if (!o) return; const d = $('rd-date').value;
+  if (!d) { toast('Pick the delivery date — the customer gets it'); return; }
+  closeModal('ready-modal');
+  await setStatus(o, 'ready', { deliver_date: d, ready_at: ts() }, 'readydel');
 };
 function openPay(id) {
-  const o = orders.find(x => x.id === id); if (!o) return; payingId = id; const c = cOf(o);
+  const o = orders.find(x => x.id === id); if (!o) return; payingId = id; const c = cOf(o), ship = fulOf(o) === 'shipping';
   $('pay-name').textContent = o.num + ' — ' + o.name;
-  $('pay-track').style.display = fulOf(o) === 'shipping' ? '' : 'none'; $('p-track').value = o.tracking || '';
+  $('pay-title').textContent = ship ? 'collect balance & ship' : fulOf(o) === 'pickup' ? 'picked up & paid' : 'delivered & paid';
+  $('pay-go').textContent = ship ? 'collect & mark shipped' : 'collect & complete';
+  $('pay-track').style.display = ship ? '' : 'none'; $('p-track').value = o.tracking || '';
   $('pay-calc').innerHTML = `<span>Price <b>${money(o.price)}</b></span>${c.ship ? `<span>Shipping <b>${money(c.ship)}</b></span>` : ''}<span>Deposit paid <b>−${money(o.deposit)}</b></span><span>Tax (${taxRate}%) <b>${money(c.tax)}</b></span><span>Collect now <b>${money(c.balance)}</b></span>`;
   closeModal('detail-modal'); $('pay-modal').classList.add('open');
 }
 window.confirmPickup = async () => {
-  const o = orders.find(x => x.id === payingId); if (!o) return; const c = cOf(o);
+  const o = orders.find(x => x.id === payingId); if (!o) return; const c = cOf(o), ship = fulOf(o) === 'shipping';
+  const track = $('p-track').value.trim();
+  if (ship && !track) { toast('Add the tracking number — the customer gets it'); return; }
   closeModal('pay-modal');
-  await dbSave(o.id, { tracking: fulOf(o) === 'shipping' ? $('p-track').value.trim() : (o.tracking || ''), status: 'done', tax_charged: c.tax, tax_rate: taxRate, balance_paid: c.balance, balance_method: $('p-method').value, final_total: c.total, completed_at: ts() });
-  toast(o.num + ' complete — collected ' + money(c.balance));
+  const fin = { tax_charged: c.tax, tax_rate: taxRate, balance_paid: c.balance, balance_method: $('p-method').value, final_total: c.total };
+  if (ship) { await setStatus(o, 'shipped', { ...fin, tracking: track, shipped_at: ts() }, 'shipped'); toast(o.num + ' shipped — collected ' + money(c.balance)); }
+  else { await setStatus(o, 'done', { ...fin, tracking: o.tracking || '', completed_at: ts() }); toast(o.num + ' complete — collected ' + money(c.balance)); }
 };
+
+// ── Keep the request in step, and email the customer ─────────
+// Orders made from a request carry req_id. Changing the order status here updates that request (in the request site's
+// Firebase project) so the customer's page matches. It works once you've connected the request inbox in this browser.
+const INTAKE_CONFIG = { apiKey: "AIzaSyDfAO_QgAnL3Ez0bUV2AcIps0w7eIC4R_U", authDomain: "skylane-requests.firebaseapp.com", projectId: "skylane-requests" };
+const PUBLIC_BASE = 'https://mpratt1809.github.io/skylane-requests/';
+const EMAILJS = { serviceId: 'service_skylane', templateId: 'template_au73ffj', publicKey: '-OOODMAWbOu-TrW99' };
+let ifs = null, idb = null;
+async function intakeReady() {
+  try {
+    if (!idb) {
+      const app = await import(FB + 'firebase-app.js'); ifs = await import(FB + 'firebase-firestore.js'); const au = await import(FB + 'firebase-auth.js');
+      const a = app.getApps().find(x => x.name === 'intake') || app.initializeApp(INTAKE_CONFIG, 'intake');
+      const auth = au.getAuth(a); await auth.authStateReady(); if (!auth.currentUser) return false; idb = ifs.getFirestore(a);
+    }
+    return true;
+  } catch (e) { console.warn(e); return false; }
+}
+const REQ_STATUS = { 'in progress': 'in_progress', ready: 'ready', shipped: 'shipped', done: 'done' };
+function orderMail(o, kind) {
+  const first = (o.name || '').split(' ')[0] || 'there', ref = o.req_ref || o.num, c = cOf(o);
+  if (kind === 'shipped') return { subject: 'Your piece has shipped — ' + ref, headline: 'Your piece has shipped!', button: 'Track my request',
+    message: 'Hi ' + first + ',\n\nYour piece (' + ref + ') is on its way.\nTracking: ' + o.tracking + '\n\nThank you so much for supporting byskylane!' };
+  if (kind === 'readydel') { const when = new Date(o.deliver_date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    return { subject: 'Your piece is ready — delivery ' + when + ' — ' + ref, headline: 'Your piece is ready!', button: 'See my request',
+      message: 'Hi ' + first + ',\n\nYour piece (' + ref + ') is finished! Sky plans to deliver it on ' + when + '.' + (c.balance > 0 ? '\n\nThe remaining balance of ' + money(c.balance) + ' is due when Sky delivers it.' : '') + '\n\nIf that day doesn’t work, just reply to this email.' }; }
+  return null;
+}
+async function sendMail(o, kind) {
+  const e = orderMail(o, kind); if (!e || !o.email) return false;
+  try {
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey, template_params: { to_email: o.email, to_name: o.name, subject: e.subject, headline: e.headline, message: e.message, link: PUBLIC_BASE + 'status.html?id=' + o.req_id, button_label: e.button, ref: o.req_ref || o.num } }) });
+    return res.ok;
+  } catch (err) { console.warn(err); return false; }
+}
+async function syncRequest(o, mail) {
+  if (!o.req_id || !REQ_STATUS[o.status]) return;
+  if (!(await intakeReady())) { toast('Saved here, but the request didn’t update. Open the request inbox once in this browser, then try again.'); return; }
+  const patch = { status: REQ_STATUS[o.status] };
+  if (o.status === 'ready') { patch.ready_at = ts(); if (o.deliver_date) patch.deliver_date = o.deliver_date; }
+  if (o.status === 'shipped') { patch.tracking = o.tracking || ''; patch.shipped_at = ts(); }
+  if (o.status === 'done') patch.completed_at = ts();
+  try { await ifs.updateDoc(ifs.doc(idb, 'requests', o.req_id), patch); }
+  catch (e) { toast('Order saved, but the request didn’t update (' + (e.code || e.message) + ')'); return; }
+  if (mail) { const ok = await sendMail(o, mail); toast(ok ? o.num + ' updated — customer emailed' : 'Request updated, but the email didn’t send. Message ' + (o.email || 'the customer') + ' yourself.'); }
+}
 
 
 // ── Customer-facing confirmation ──────────────────────────────
