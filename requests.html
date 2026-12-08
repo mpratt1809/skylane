@@ -38,7 +38,7 @@ h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;let
 .empty{text-align:center;color:var(--slate);padding:2.5rem 1rem;border:2px dashed var(--line);border-radius:18px}
 .overlay{display:none;position:fixed;inset:0;background:rgba(24,34,65,.62);z-index:100;overflow-y:auto;padding:1.5rem 1rem}
 .overlay.open{display:flex;justify-content:center;align-items:flex-start}
-.modal{background:var(--cream);border:2px solid var(--navy);border-radius:24px;width:100%;max-width:720px;overflow:hidden}
+.modal{background:var(--cream);border:2px solid var(--navy);border-radius:24px;width:100%;max-width:1000px;overflow:hidden}
 .mh{padding:1.1rem 1.4rem;border-bottom:2px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
 .mb{padding:1.2rem 1.4rem}.mf{padding:1rem 1.4rem;border-top:2px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;font-size:14px;margin-bottom:1rem}
@@ -57,6 +57,18 @@ h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;let
 .lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;align-items:center;justify-content:center;padding:1rem;cursor:zoom-out}.lightbox.open{display:flex}.lightbox img{max-width:100%;max-height:100%;border-radius:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:var(--cream);padding:10px 20px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:300}.toast.show{opacity:1;transform:translateX(-50%)}
 .small{font-size:12px;color:var(--slate)}
+.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:0 20px;align-items:start}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.buy{background:var(--amber-bg);border:2px solid var(--amber);border-radius:18px;padding:.9rem 1.1rem;margin-bottom:1rem}.buy h3{font-size:14px;color:var(--amber);margin-bottom:.4rem}
+.buy label{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px;font-weight:700;border-top:1px dashed rgba(143,100,16,.35);cursor:pointer}.buy label:first-of-type{border-top:0}
+.buy input{width:18px;height:18px;accent-color:var(--amber)}.buy small{font-weight:500;color:var(--amber);font-size:12px}.buy label.got span{text-decoration:line-through;opacity:.55}
+.tc{background:#fff;border:2px solid var(--line);border-radius:14px;padding:.8rem .9rem;margin-bottom:.7rem}.tc:last-child{margin-bottom:0}
+.tc .top{display:flex;align-items:center;gap:10px;margin-bottom:.5rem}.tc .n{width:26px;height:26px;border-radius:50%;background:var(--navy);color:var(--cream);font-family:var(--display);font-size:12px;display:grid;place-items:center;flex:none}
+.tc .t{font-family:var(--display);text-transform:uppercase;font-size:14px}.tc .badge{margin-left:auto;font-size:11px;font-weight:700;border:2px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.tc .kv{margin:0;grid-template-columns:70px 1fr}.tc .nt{background:var(--sand);border-radius:10px;padding:7px 10px;font-size:13px;margin-top:8px;white-space:pre-wrap}
+.rdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--navy);vertical-align:-2px;margin-right:6px}
+.mini{font:inherit;font-size:11px;font-weight:700;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:1px 9px;cursor:pointer;color:var(--navy);margin-left:6px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.dots{margin-left:6px;white-space:nowrap}.dots .rdot{width:11px;height:11px;margin:0 2px 0 0}
+
 .emrow{display:flex;gap:8px;align-items:center;font-size:13px;margin:0 0 .8rem}.emrow input{width:18px;height:18px;accent-color:var(--navy)}
 .step{background:var(--green-bg);border:2px solid var(--green);border-radius:16px;padding:.8rem 1rem;margin-bottom:1rem;font-size:14px}
 .tagline{font-size:12px;color:var(--slate);margin-top:4px}
@@ -184,6 +196,8 @@ function emailFor(r, kind) {
   const M = {
     quote: { subject: 'Your byskylane quote ' + r.ref, headline: 'Your quote is ready', button: 'See my quote & pay',
       message: 'Hi ' + first + ',\n\nThanks for your request (' + r.ref + '). Here’s your quote:\n\n' + lines.join('\n') + '\n\n' + pay + (r.quote_due ? '\nTarget date: ' + r.quote_due : '') + (r.quote_note ? '\n\nA note from Sky: ' + r.quote_note : '') + '\n\nYou can pay by Venmo or Zelle from your private page:' },
+    remind: { subject: 'Friendly reminder — your byskylane quote ' + r.ref, headline: 'Your quote is waiting', button: 'See my quote & pay',
+      message: 'Hi ' + first + ',\n\nJust a friendly reminder that your quote for ' + r.ref + ' is ready and waiting.\n\n' + lines.join('\n') + '\n\n' + pay + '\n\nSky will start as soon as your payment comes through. If you have questions or want to change anything, just reply to this email.\n\nYou can pay by Venmo or Zelle from your private page:' },
     paid: { subject: 'Payment received — ' + r.ref, headline: 'Payment received — thank you!', button: 'Track my request',
       message: 'Hi ' + first + ',\n\nSky got your payment for ' + r.ref + ' and your piece is in her queue. We’ll email you when she starts and when it’s ready.' + bal },
     progress: { subject: 'Sky started your piece — ' + r.ref, headline: 'Your piece is in the works', button: 'Track my request',
@@ -226,7 +240,7 @@ function render() {
   const chips = [['todo', 'need a quote (' + c.todo + ')'], ['deposit', 'awaiting payment (' + c.deposit + ')'], ['start', 'paid — to start (' + c.start + ')'], ['active', 'in progress (' + c.active + ')'], ['all', 'all'], ['declined', 'declined']];
   $('chips').innerHTML = chips.map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}" type="button">${esc(l)}</button>`).join('') + (mode === 'demo' ? '<button class="chip" id="sample" type="button">+ add sample requests</button>' : '');
   const rows = items.filter(r => filter === 'all' || group(r) === filter);
-  $('list').innerHTML = rows.length ? rows.map(r => { const p = PILL[r.status] || ['', '']; return `<div class="item" data-id="${esc(r.id)}"><div><div class="t">${esc(r.ref)} · ${esc(r.name)}</div><div class="s">${esc(KIND[r.kind] || r.kind)} · ${esc(FUL[r.fulfillment] || '')}${r.video ? ' · 🎥 video' : ''}${Number(r.photo_count) ? ' · ' + Number(r.photo_count) + ' photo' + (Number(r.photo_count) > 1 ? 's' : '') : ''} · ${ago(r.created_ms)}</div></div><div style="text-align:right"><span class="pill ${p[1]}">${p[0]}</span>${r.status === 'quoted' && r.claimed_at ? '<div class="small" style="color:var(--green);font-weight:700;margin-top:3px">says payment sent</div>' : ''}</div></div>`; }).join('')
+  $('list').innerHTML = rows.length ? rows.map(r => { const p = PILL[r.status] || ['', '']; return `<div class="item" data-id="${esc(r.id)}"><div><div class="t">${esc(r.ref)} · ${esc(r.name)}</div><div class="s">${r.kind === 'clothing' ? (Number(r.tee_count) || 1) + ' bloom tee' + ((Number(r.tee_count) || 1) > 1 ? 's' : '') + (teesOf(r) && teesOf(r).some(t => t.h) ? '<span class="dots">' + teesOf(r).map(t => dotH(t.h)).join('') + '</span>' : '') : esc(KIND[r.kind] || r.kind)} · ${esc(FUL[r.fulfillment] || '')}${r.video ? ' · 🎥 video' : ''}${Number(r.photo_count) ? ' · ' + Number(r.photo_count) + ' photo' + (Number(r.photo_count) > 1 ? 's' : '') : ''} · ${ago(r.created_ms)}</div></div><div style="text-align:right"><span class="pill ${p[1]}">${p[0]}</span>${r.status === 'quoted' && r.claimed_at ? '<div class="small" style="color:var(--green);font-weight:700;margin-top:3px">says payment sent</div>' : ''}${r.status === 'quoted' && !r.claimed_at && r.quote_price != null ? '<div class="small" style="margin-top:3px">' + money(qOf(r).total) + ' quoted' + (r.quoted_at ? ' · waiting ' + ago(r.quoted_at).replace(' ago', '') : '') + '</div>' : ''}</div></div>`; }).join('')
     : '<div class="empty">Nothing here yet.</div>';
 }
 document.addEventListener('click', e => {
@@ -238,6 +252,7 @@ function addSamples() {
   const now = Date.now(), mk = (o) => ({ id: 'demo' + Math.random().toString(36).slice(2, 8), photo_count: 0, status: 'new', created_ms: now - Math.random() * 8e7, ...o });
   items = [...items,
     mk({ ref: 'REQ-K7M2', kind: 'clothing', name: 'Jordan Lee', email: 'jordan@example.com', phone: '5125550101', fulfillment: 'shipping', addr_street: '12 Oak St', addr_city: 'Dallas', addr_state: 'TX', addr_zip: '75201', desc: 'Bloom tee (Goodfellow Every Wear, 100% cotton) — Cluster, Old Rose, backup Oatmeal, size M, cropped by hand (no hem)', size: 'M', colors: 'Old Rose (backup: Oatmeal)', tee: { style: 'cluster', style_name: 'Cluster', color: 'Old Rose', color2: 'Oatmeal', size: 'M', cropped: true }, video: true, tag_ig: 'jordan.lee' }),
+    mk({ ref: 'REQ-5T3A', kind: 'clothing', name: 'Taylor Brooks', email: 'taylor@example.com', phone: '5125550104', fulfillment: 'dropoff', addr_street: '12 Oak St', addr_city: 'Austin', addr_state: 'TX', addr_zip: '78701', desc: '2 bloom tees (Goodfellow Every Wear, 100% cotton)\nTee 1: Single bloom, Old Rose, backup Oatmeal, size M, cropped by hand (no hem)\n   Notes: Left shoulder please\nTee 2: Full bloom, Black, no backup color, size XL, not cropped (regular hemmed tee)', size: 'M, XL', colors: 'Old Rose (backup: Oatmeal); Black', tee: { style: 'single', style_name: 'Single bloom', color: 'Old Rose', color2: 'Oatmeal', size: 'M', cropped: true }, tee_count: 2, tees_json: JSON.stringify([{ s: 'Single bloom', c: 'Old Rose', h: '#d9a5a5', c2: 'Oatmeal', h2: '#d8ccb4', z: 'M', x: true, n: 'Left shoulder please' }, { s: 'Full bloom', c: 'Black', h: '#161616', c2: '', h2: '', z: 'XL', x: false, n: '' }]), video: true, tag_ig: 'taylor.b' }),
     mk({ ref: 'REQ-P4Q9', kind: 'painting', name: 'Casey Morgan', email: 'casey@example.com', phone: '5125550102', fulfillment: 'dropoff', addr_street: '400 Congress Ave', addr_city: 'Austin', addr_state: 'TX', addr_zip: '78701', desc: 'A portrait of our golden retriever, Biscuit, in soft blues. A gift for my partner.', size: '16x20', colors: 'blue, cream', budget: 'around $600', due: '2027-01-20' }),
     mk({ ref: 'REQ-X3T8', kind: 'print', name: 'Riley Tran', email: 'riley@example.com', phone: '5125550103', fulfillment: 'digital', desc: 'Digital print of the eye mark in navy on cream, 8x10.', status: 'quoted', quote_price: 40, quote_video: 0, quote_ship: 0, quote_pct: 100, quote_full: true, quote_rate: 8.25, claimed_at: now - 3e6, claimed_method: 'Venmo' })
   ]; demoSave(); render();
@@ -246,25 +261,44 @@ function addSamples() {
 // ── detail ────────────────────────────────────────────────
 const numOr = (v, d = '') => (v == null || v === '' || isNaN(Number(v))) ? d : Number(v);
 const NEXT = { quoted: ['paid', 'payment received', 'green'], deposit_paid: ['start', 'start work', 'primary'], in_progress: ['ready', 'mark ready', 'primary'], converted: ['ready', 'mark ready', 'primary'], ready: ['done', 'mark complete', 'green'] };
+const dotH = h => h ? `<i class="rdot" style="background:${esc(h)}"></i>` : '';
+function teesOf(r) {
+  if (r.tees_json) { try { const a = JSON.parse(r.tees_json); if (Array.isArray(a) && a.length) return a; } catch (e) {} }
+  if (r.tee && (Number(r.tee_count) || 1) === 1) { const m = /\nNotes: ([\s\S]*)$/.exec(r.desc || ''); return [{ s: r.tee.style_name, c: r.tee.color, h: '', c2: r.tee.color2 || '', h2: '', z: r.tee.size, x: r.tee.cropped !== false, n: m ? m[1] : '' }]; }
+  return null;
+}
+const buyKey = id => 'slh_buy_' + id;
+const buyGot = id => { try { return JSON.parse(localStorage.getItem(buyKey(id))) || []; } catch (e) { return []; } };
+function buyBox(r, tees) {
+  if (!tees || ['done', 'declined', 'ready'].includes(r.status)) return '';
+  const got = buyGot(r.id);
+  return `<div class="buy"><h3>buy at Target</h3>${tees.map((t, i) => `<label class="${got.includes(i) ? 'got' : ''}"><input type="checkbox" data-buy="${i}" ${got.includes(i) ? 'checked' : ''}><span>1× ${dotH(t.h)}${esc(t.c)}, size ${esc(t.z)}</span> <small>${t.c2 ? 'backup ' + esc(t.c2) : 'no backup — ask first'}</small></label>`).join('')}</div>`;
+}
+function teeCards(tees) {
+  return tees.map((t, i) => `<div class="tc"><div class="top"><span class="n">${i + 1}</span><span class="t">${esc(t.s)}</span><span class="badge">${t.x ? 'hand-cropped, no hem' : 'full length, hemmed'}</span></div>
+    <div class="kv"><b>color</b><span>${dotH(t.h)}${esc(t.c)}</span><b>backup</b><span>${t.c2 ? dotH(t.h2) + esc(t.c2) : 'none — ask first'}</span><b>size</b><span>${esc(t.z)}</span></div>${t.n ? `<div class="nt">${esc(t.n)}</div>` : ''}</div>`).join('');
+}
 async function openDetail(id) {
   const r = items.find(x => x.id === id); if (!r) return; openId = id;
-  const q = r.quote_price != null, canQuote = r.status === 'new' || r.status === 'quoted';
+  const q = r.quote_price != null, canQuote = r.status === 'new' || r.status === 'quoted', canRemind = r.status === 'quoted' && q && mailOn() && !r.claimed_at;
   const defPrice = q ? numOr(r.quote_price) : (r.kind === 'clothing' ? TEE_PRICE * (Number(r.tee_count) || 1) : ''), defShip = q ? numOr(r.quote_ship, 0) : (r.fulfillment === 'digital' ? 0 : r.fulfillment === 'dropoff' ? '' : r.kind === 'clothing' ? TEE_SHIP : '');
   const defPct = q ? numOr(r.quote_pct, DEFAULT_PCT) : DEFAULT_PCT;
   const addr = r.fulfillment !== 'digital' ? esc(r.addr_street) + '<br>' + esc([r.addr_city, r.addr_state].filter(Boolean).join(', ')) + ' ' + esc(r.addr_zip || '') : '';
   const tags = [r.tag_ig && 'Instagram @' + esc(r.tag_ig), r.tag_tt && 'TikTok @' + esc(r.tag_tt)].filter(Boolean).join(' · ');
   const nx = NEXT[r.status];
-  $('modal').innerHTML = `<div class="mh"><div><h2 style="font-size:20px">${esc(r.ref)} · ${esc(r.name)}</h2><span class="pill ${(PILL[r.status] || ['', ''])[1]}">${(PILL[r.status] || [r.status])[0]}</span></div><button class="btn" data-x="close" type="button">close</button></div>
-  <div class="mb">
-    <div class="kv"><b>type</b><span>${esc(KIND[r.kind] || r.kind)}</span><b>details</b><span style="white-space:pre-wrap">${esc(r.desc)}</span>
-      ${r.size ? `<b>size</b><span>${esc(r.size)}</span>` : ''}${r.colors ? `<b>colors</b><span>${esc(r.colors)}</span>` : ''}${r.budget ? `<b>budget</b><span>${esc(r.budget)}</span>` : ''}${r.due ? `<b>needed by</b><span>${esc(r.due)}</span>` : ''}
+  const tees = r.kind === 'clothing' ? teesOf(r) : null, nT = Number(r.tee_count) || 1;
+  const left = `${r.claimed_at && r.status === 'quoted' ? `<div class="banner" style="background:var(--green-bg);color:var(--green)">Customer says they sent payment by ${esc(r.claimed_method || '')}. Check Venmo/Zelle for ${esc(r.ref)}.</div>` : ''}
+    ${buyBox(r, tees)}
+    ${tees ? `<div class="box"><h3>the tees</h3>${teeCards(tees)}</div>`
+      : `<div class="box"><h3>${r.kind === 'clothing' ? (nT > 1 ? nT + ' bloom tees' : 'bloom tee') : 'the request'}</h3><div class="kv" style="margin-bottom:0"><b>type</b><span>${esc(KIND[r.kind] || r.kind)}</span><b>details</b><span style="white-space:pre-wrap">${esc(r.desc)}</span>${r.size ? `<b>size</b><span>${esc(r.size)}</span>` : ''}${r.colors ? `<b>colors</b><span>${esc(r.colors)}</span>` : ''}${r.budget ? `<b>budget</b><span>${esc(r.budget)}</span>` : ''}</div></div>`}
+    <div class="box"><h3>delivery &amp; extras</h3><div class="kv" style="margin-bottom:0">
+      <b>delivery</b><span>${esc(FUL[r.fulfillment] || '')}</span>${addr ? `<b>address</b><span>${addr} <button class="mini" data-x="copyaddr" type="button">copy</button></span>` : ''}
+      ${r.due ? `<b>needed by</b><span>${esc(r.due)}</span>` : ''}
       ${r.video ? `<b>process video</b><span>🎥 Yes (+${money(VIDEO_FEE)})${tags ? ' — tag ' + tags : ' — don’t tag'}</span>` : ''}
-      <b>delivery</b><span>${esc(FUL[r.fulfillment] || '')}</span>${addr ? `<b>address</b><span>${addr}</span>` : ''}
-      <b>email</b><span><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></span><b>phone</b><span><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></span>${r.tracking ? `<b>tracking</b><span>${esc(r.tracking)}</span>` : ''}</div>
-    <div class="photos" id="ph"></div>
-    ${r.claimed_at && r.status === 'quoted' ? `<div class="banner" style="background:var(--green-bg);color:var(--green)">Customer says they sent payment by ${esc(r.claimed_method || '')}. Check Venmo/Zelle for ${esc(r.ref)}.</div>` : ''}
-    ${canQuote ? `<div class="box"><h3>${q ? 'quote' : 'write the quote'}</h3>
-      <div class="row3"><div class="field"><label>price $</label><input id="q-price" type="number" step="0.01" min="0" value="${defPrice}"></div><div class="field"><label>${r.fulfillment === 'dropoff' ? 'artist delivery $ (by area)' : 'shipping $'}</label><input id="q-ship" type="number" step="0.01" min="0" value="${defShip}" ${r.fulfillment === 'digital' ? 'disabled' : ''}></div><div class="field"><label>deposit % (over ${money(FULL_PAY_MAX)})</label><input id="q-pct" type="number" min="0" max="100" value="${defPct}"></div></div>
+      <b>email</b><span><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></span><b>phone</b><span><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></span>${r.tracking ? `<b>tracking</b><span>${esc(r.tracking)}</span>` : ''}</div></div>
+    <div class="photos" id="ph"></div>`;
+  const right = `${canQuote ? `<div class="box"><h3>${q ? 'quote' : 'write the quote'}</h3>
+      <div class="row3"><div class="field"><label>price $</label><input id="q-price" type="number" step="0.01" min="0" value="${defPrice}"></div><div class="field"><label>${r.fulfillment === 'dropoff' ? 'delivery $ (by area)' : 'shipping $'}</label><input id="q-ship" type="number" step="0.01" min="0" value="${defShip}" ${r.fulfillment === 'digital' ? 'disabled' : ''}></div><div class="field"><label>deposit % (over ${money(FULL_PAY_MAX)})</label><input id="q-pct" type="number" min="0" max="100" value="${defPct}"></div></div>
       <div class="small" id="q-hint" style="margin:-4px 0 10px"></div>
       ${r.video ? `<div class="small" style="margin:-2px 0 10px">The ${money(VIDEO_FEE)} process video is added automatically.</div>` : ''}
       <div class="field"><label>target date (optional)</label><input id="q-due" type="date" value="${esc(r.quote_due || r.due || '')}"></div>
@@ -273,8 +307,11 @@ async function openDetail(id) {
     ${q && r.status !== 'new' ? quoteSummary(r) : ''}
     <div class="box"><h3>customer link &amp; messages</h3><div class="small" style="word-break:break-all;margin-bottom:8px">${esc(link(r.id))}</div>
       <button class="btn" data-x="copylink" type="button">copy link</button> <button class="btn" data-x="copymsg" type="button">copy message</button> <a class="btn" id="mailto" href="#">email customer</a>
-      ${r.status !== 'declined' ? `<div class="field" style="margin:12px 0 0"><label>fix the status (no email is sent)</label><select id="fixstatus">${['new', 'quoted', 'deposit_paid', 'in_progress', 'ready', 'done'].map(s => `<option value="${s}" ${((r.status === 'converted' ? 'in_progress' : r.status) === s) ? 'selected' : ''}>${(PILL[s] || [s])[0]}</option>`).join('')}</select></div>` : ''}</div>
-  </div>
+      ${canRemind ? `<div style="margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)"><button class="btn green" data-x="remind" type="button">send payment reminder</button>
+        <div class="small" style="margin-top:6px">${r.quoted_at ? 'Quote sent ' + ago(r.quoted_at) + '. ' : ''}${r.reminded_at ? 'Last reminder ' + ago(r.reminded_at) + ' (' + (r.reminder_count || 1) + ' sent).' : 'No reminder sent yet.'}</div></div>` : ''}
+      ${r.status !== 'declined' ? `<div class="field" style="margin:12px 0 0"><label>fix the status (no email is sent)</label><select id="fixstatus">${['new', 'quoted', 'deposit_paid', 'in_progress', 'ready', 'done'].map(s => `<option value="${s}" ${((r.status === 'converted' ? 'in_progress' : r.status) === s) ? 'selected' : ''}>${(PILL[s] || [s])[0]}</option>`).join('')}</select></div>` : ''}</div>`;
+  $('modal').innerHTML = `<div class="mh"><div><h2 style="font-size:20px">${esc(r.ref)} · ${esc(r.name)}</h2><div class="pills"><span class="pill ${(PILL[r.status] || ['', ''])[1]}">${(PILL[r.status] || [r.status])[0]}</span>${r.kind === 'clothing' ? `<span class="pill">${nT} tee${nT > 1 ? 's' : ''}</span>` : ''}<span class="pill">received ${ago(r.created_ms)}</span></div></div><button class="btn" data-x="close" type="button">close</button></div>
+  <div class="mb"><div class="cols"><div>${left}</div><div>${right}</div></div></div>
   <div class="mf" style="align-items:center">
     ${mailOn() ? `<label class="emrow" style="margin:0 auto 0 0"><input type="checkbox" id="emailon" ${emailOn ? 'checked' : ''}> email ${esc((r.name || '').split(' ')[0])} when I do this</label>` : '<span class="small" style="margin-right:auto">Customer emails are off — see EMAIL-SETUP.md</span>'}
     <button class="btn danger" data-x="delete" type="button">delete</button>
@@ -288,6 +325,7 @@ async function openDetail(id) {
     if (c && pct) { pct.disabled = c.full; hint.textContent = c.full ? 'Paid in full when the customer accepts (quotes up to ' + money(FULL_PAY_MAX) + ').' : 'Over ' + money(FULL_PAY_MAX) + ': the deposit % applies; the balance is due ' + WHEN[r.fulfillment] + '.'; }
     if (el) el.innerHTML = c ? `<div><span>Price</span><b>${money(c.price)}</b></div>${c.video ? `<div><span>Process video</span><b>${money(c.video)}</b></div>` : ''}${c.ship ? `<div><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><b>${money(c.ship)}</b></div>` : ''}<div><span>Tax (${taxRate}%)</span><b>${money(c.tax)}</b></div><div class="big"><span>Total</span><b>${money(c.total)}</b></div><div><span>${c.full ? 'Due now (paid in full)' : 'Deposit now'}</span><b>${money(c.due)}</b></div>${c.balance > 0 ? `<div><span>Balance later</span><b>${money(c.balance)}</b></div>` : ''}` : '<div>Enter a price to see the totals.</div>'; wireMsg(r); };
   ['q-price', 'q-ship', 'q-pct'].forEach(i => { const el = $(i); if (el) el.oninput = upd; }); upd(); wireMsg(r);
+  document.querySelectorAll('[data-buy]').forEach(cb => cb.onchange = () => { const g = new Set(buyGot(r.id)); cb.checked ? g.add(+cb.dataset.buy) : g.delete(+cb.dataset.buy); try { localStorage.setItem(buyKey(r.id), JSON.stringify([...g])); } catch (e) {} cb.closest('label').classList.toggle('got', cb.checked); });
   const eo = $('emailon'); if (eo) eo.onchange = () => { emailOn = eo.checked; };
   const fs = $('fixstatus'); if (fs) fs.onchange = async () => { try { await update(r.id, { status: fs.value }); toast('Status set to ' + (PILL[fs.value] || [fs.value])[0]); openDetail(r.id); } catch (err) { toast('That didn’t save — ' + (err.code || err.message)); } };
   const ph = await photosOf(r); if (openId === id) { $('ph').innerHTML = ph.map(p => `<img src="${esc(p)}" alt="reference photo" data-lb="1"/>`).join(''); }
@@ -317,6 +355,13 @@ document.addEventListener('click', async e => {
   try {
     if (x === 'close') { $('ov').classList.remove('open'); openId = null; }
     else if (x === 'copylink') { await navigator.clipboard.writeText(link(r.id)); toast('Link copied'); }
+    else if (x === 'remind') {
+      if (r.reminded_at && Date.now() - r.reminded_at < 2 * 86400000 && !confirm('You sent a reminder ' + ago(r.reminded_at) + '. Send another one?')) return;
+      b.disabled = true; const ok = await sendMail(r, 'remind');
+      if (ok) { await update(r.id, { reminded_at: Date.now(), reminder_count: (r.reminder_count || 0) + 1 }); toast('Reminder emailed to ' + (r.name || '').split(' ')[0]); openDetail(r.id); }
+      else { b.disabled = false; toast('The email didn’t send — use “copy message” instead'); }
+    }
+    else if (x === 'copyaddr') { await navigator.clipboard.writeText([r.addr_street, [r.addr_city, r.addr_state].filter(Boolean).join(', ') + ' ' + (r.addr_zip || '')].join(', ')); toast('Address copied'); }
     else if (x === 'copymsg') { await navigator.clipboard.writeText(message(r)); toast('Message copied'); }
     else if (x === 'quote') {
       const c = calcQ(r); if (!c) { toast('Add a price first'); return; }
