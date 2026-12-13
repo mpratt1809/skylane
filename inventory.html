@@ -543,17 +543,20 @@ async function dbImportSeed() {
     try {
       for (const d of todo) { const { id, ...rest } = d; await fs.setDoc(fs.doc(db, 'inventory', id), rest); }
       return toast('Imported ' + todo.length + ' items');
-    } catch (e) { goLocal(e); }
+    } catch (e) { toast('Cloud save refused (' + (e && e.code || e && e.message || e) + ') - saving on this device only'); goLocal(e); }
   }
   const have2 = new Set(items.map(i => i.id));
   todo.forEach(d => { if (!have2.has(d.id)) items.push({ ...d }); });
   persistLocal(); renderAll(); toast('Imported ' + todo.length + ' items');
 }
-window.importSeed = () => {
-  const have = new Set(items.map(i => String(i.num || '').toLowerCase()));
-  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()) && !items.some(i => i.id === d.id));
-  if (!todo.length) return toast('Already imported');
-  if (confirm(`Add ${todo.length} starter item(s) not yet in your inventory (website pieces incl. clothing, lip magnets, coaster sets and wall art)? Existing items are not changed. Etsy items are not included.`)) dbImportSeed();
+window.importSeed = async () => {
+  try {
+    const have = new Set(items.map(i => String(i.num || '').toLowerCase()));
+    const todo = SEED.filter(d => !have.has(d.num.toLowerCase()) && !items.some(i => i.id === d.id));
+    if (!todo.length) return toast('Already imported');
+    toast('Adding ' + todo.length + ' items…');
+    await dbImportSeed();
+  } catch (e) { console.error(e); toast('Import failed: ' + (e && e.message || e)); }
 };
 
 // ── Rendering ────────────────────────────────────────────────────────────────
