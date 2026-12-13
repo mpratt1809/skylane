@@ -392,9 +392,22 @@ const SEED = [
   { num: 'SKY-049', name: 'Single Bloom Sweater - Black Cropped XL', category: 'Clothing', size: 'XL', color: 'Black cropped sweater', price: 70, qty: 1, notes: 'One of one. Listed on byskylane.com.', img: 'https://images.squarespace-cdn.com/content/v1/69c5327a70ccf60b4da367c8/f41398a8-d62f-4fed-bf87-9bc353385c61/IMG_1704.jpeg' },
   { num: 'SKY-050', name: 'Full Bloom Carhartt Hoodie - Black M', category: 'Clothing', size: 'M', color: 'Thrifted black Carhartt hoodie', price: 100, qty: 1, notes: 'One of one. Listed on byskylane.com.', img: 'https://images.squarespace-cdn.com/content/v1/69c5327a70ccf60b4da367c8/c5aa7325-063c-4564-9bd0-bfc1a762e5f3/IMG_1742.jpeg' },
   { num: 'SKY-051', name: 'Full Bloom Denim Jacket - TOPSHOP US 2', category: 'Clothing', size: 'US 2', color: 'TOPSHOP denim jacket', price: 175, qty: 1, notes: 'One of one. Listed on byskylane.com.', img: 'https://images.squarespace-cdn.com/content/v1/69c5327a70ccf60b4da367c8/d3da1eb4-a2e1-4722-a029-bb793084fb9b/IMG_1709.jpeg' },
+  // SKY-052 to SKY-063: tee placeholders from photos (edit size/color/price in the app).
+  { num: 'SKY-052', name: 'Cluster Bloom Cropped Tee - Pink', category: 'Clothing', size: '', color: 'Pink (Old Rose), 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-52.jpg' },
+  { num: 'SKY-053', name: 'Full Bloom Cropped Tee - Maroon', category: 'Clothing', size: '', color: 'Maroon (Red Velvet), 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-53.jpg' },
+  { num: 'SKY-054', name: 'Cluster Bloom Cropped Tee - Maroon', category: 'Clothing', size: '', color: 'Maroon (Red Velvet), 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-54.jpg' },
+  { num: 'SKY-055', name: 'Full Bloom Cropped Tee - Caramel / tan', category: 'Clothing', size: '', color: 'Caramel / tan, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-55.jpg' },
+  { num: 'SKY-056', name: 'Single Bloom Cropped Tee - Caramel / tan', category: 'Clothing', size: '', color: 'Caramel / tan, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-56.jpg' },
+  { num: 'SKY-057', name: 'Single Bloom Splatter Cropped Tee - Forest green', category: 'Clothing', size: '', color: 'Forest green, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-57.jpg' },
+  { num: 'SKY-058', name: 'Full Bloom Cropped Tee - Olive green', category: 'Clothing', size: '', color: 'Olive green, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-58.jpg' },
+  { num: 'SKY-059', name: 'Full Bloom Cropped Tee - Forest green', category: 'Clothing', size: '', color: 'Forest green, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-59.jpg' },
+  { num: 'SKY-060', name: 'Full Bloom Cropped Tee - Light dusty blue', category: 'Clothing', size: '', color: 'Light dusty blue, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-60.jpg' },
+  { num: 'SKY-061', name: 'Full Bloom Cropped Tee - Deep teal blue', category: 'Clothing', size: '', color: 'Deep teal blue, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-61.jpg' },
+  { num: 'SKY-062', name: 'Cluster Bloom Cropped Tee - Black', category: 'Clothing', size: '', color: 'Black, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-62.jpg' },
+  { num: 'SKY-063', name: 'Full Bloom Cropped Tee - Chocolate brown', category: 'Clothing', size: '', color: 'Chocolate brown, 100% cotton', price: 55, qty: 1, notes: 'Placeholder - confirm size and color.', img: 'assets/inv/tee-63.jpg' }
 ].map((d, k) => ({ id: 'web-' + String(d.num ? +d.num.slice(4) : k + 1).padStart(3, '0'), num: d.num || 'SKY-' + String(k + 1).padStart(3, '0'),
   name: d.name, category: d.category, size: d.size, color: d.color, price: d.price, cost: null, qty: d.qty, notes: d.notes,
-  photo: d.img ? (d.img.startsWith('http') ? d.img : IMG + d.img) + '?format=750w' : '', created_at: 1000 + k }));
+  photo: d.img ? (d.img.startsWith('assets/') ? d.img : (d.img.startsWith('http') ? d.img : IMG + d.img) + '?format=750w') : '', created_at: 1000 + k }));
 
 // ── State ────────────────────────────────────────────────────────────────────
 let items = [], sales = [], taxRate = DEFAULT_TAX;
