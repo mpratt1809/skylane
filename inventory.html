@@ -536,8 +536,8 @@ async function dbSetTax(rate) {
 
 
 async function dbImportSeed() {
-  const have = new Set(items.map(i => i.num.toLowerCase()));
-  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()));
+  const have = new Set(items.map(i => String(i.num || '').toLowerCase()));
+  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()) && !items.some(i => i.id === d.id));
   if (!todo.length) { toast('Already imported'); return; }
   if (mode === 'cloud') {
     try {
@@ -550,8 +550,8 @@ async function dbImportSeed() {
   persistLocal(); renderAll(); toast('Imported ' + todo.length + ' items');
 }
 window.importSeed = () => {
-  const have = new Set(items.map(i => i.num.toLowerCase()));
-  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()));
+  const have = new Set(items.map(i => String(i.num || '').toLowerCase()));
+  const todo = SEED.filter(d => !have.has(d.num.toLowerCase()) && !items.some(i => i.id === d.id));
   if (!todo.length) return toast('Already imported');
   if (confirm(`Add ${todo.length} starter item(s) not yet in your inventory (website pieces incl. clothing, lip magnets, coaster sets and wall art)? Existing items are not changed. Etsy items are not included.`)) dbImportSeed();
 };
@@ -742,7 +742,7 @@ window.saveItem = async () => {
   if (!name) { toast('Add an item name'); $('f-name').focus(); return; }
   if (!num) { toast('Add an item number'); $('f-num').focus(); return; }
   if (isNaN(price) || price < 0) { toast('Add a price'); $('f-price').focus(); return; }
-  if (items.some(i => i.num.toLowerCase() === num.toLowerCase() && i.id !== editingId)) { toast('Item number ' + num + ' is already used'); $('f-num').focus(); return; }
+  if (items.some(i => String(i.num || '').toLowerCase() === num.toLowerCase() && i.id !== editingId)) { toast('Item number ' + num + ' is already used'); $('f-num').focus(); return; }
   const costV = $('f-cost').value;
   const data = {
     num, name, category: $('f-category').value, size: $('f-size').value.trim(), color: $('f-color').value.trim(),
